@@ -1,0 +1,131 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
+import { buildPageMetadata, breadcrumbSchema, faqSchema } from "@/lib/seo";
+import { MotionIn } from "@/components/MotionIn";
+
+export const metadata = buildPageMetadata({
+  title: "Security & Responsible Use",
+  description:
+    "Lucien operates with a confidentiality-first posture and a risk-managed, responsible use framework.",
+  path: "/security",
+  keywords: ["security posture", "responsible use", "confidentiality"],
+});
+
+const securityFaq = [
+  {
+    question: "Do you provide NDAs?",
+    answer:
+      "Yes. Mutual and client-provided NDAs are available to protect sensitive discussions.",
+  },
+  {
+    question: "Do you claim specific certifications?",
+    answer:
+      "We align with industry best practices and maintain a risk-managed approach without claiming certifications.",
+  },
+];
+
+export default function SecurityPage() {
+  return (
+    <>
+      <JsonLd
+        id="security-breadcrumb"
+        data={
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Security", path: "/security" },
+          ])
+        }
+      />
+      <JsonLd id="security-faq" data={faqSchema(securityFaq)} />
+      <section className="mx-auto w-full max-w-5xl px-6 pb-16 pt-12">
+        <MotionIn className="space-y-8">
+          <Breadcrumbs
+            items={[
+              { href: "/", label: "Home" },
+              { href: "/security", label: "Security" },
+            ]}
+          />
+          <div className="space-y-4">
+            <p className="text-xs uppercase tracking-[0.3em] text-slate">
+              Security & responsible use
+            </p>
+            <h1 className="text-3xl font-semibold text-ash">
+              Confidentiality-first engagement
+            </h1>
+            <p className="text-sm text-muted">
+              We operate with a strict confidentiality posture, aligned to
+              industry best practices, and a risk-managed approach to system
+              design and delivery.
+            </p>
+          </div>
+        </MotionIn>
+        <MotionIn className="mt-10 grid gap-4 md:grid-cols-2">
+          {[
+            {
+              title: "Confidentiality-first",
+              detail:
+                "We treat sensitive information as mission critical, limiting access and exposure by design.",
+            },
+            {
+              title: "NDA availability",
+              detail:
+                "Mutual NDAs are available to ensure clarity and trust before detailed exchanges.",
+            },
+            {
+              title: "Responsible use principles",
+              detail:
+                "Engagements prioritize safety, governance, and risk containment over rapid experimentation.",
+            },
+            {
+              title: "Secure communication guidance",
+              detail:
+                "We provide general guidance on secure channels and avoid operational or sensitive instructions.",
+            },
+          ].map((item) => (
+            <MotionIn
+              key={item.title}
+              hover
+              className="card-animate rounded-2xl border border-line/80 bg-soft p-6 transition hover:border-slate"
+            >
+              <h2 className="text-lg font-semibold text-ash">{item.title}</h2>
+              <p className="mt-3 text-sm text-muted">{item.detail}</p>
+            </MotionIn>
+          ))}
+        </MotionIn>
+        <MotionIn className="card-animate mt-10 rounded-2xl border border-line/80 bg-soft p-6">
+          <h2 className="text-xl font-semibold text-ash">
+            Responsible use focus
+          </h2>
+          <p className="mt-3 text-sm text-muted">
+            We avoid operational tradecraft and any guidance that could be
+            misused. Engagements are scoped to support safe, lawful, and
+            mission-aligned outcomes.
+          </p>
+          <ul className="mt-4 space-y-2 text-sm text-muted">
+            {[
+              "No surveillance or evasion tactics are provided",
+              "Control paths and governance are always explicit",
+              "Risk management is prioritized over speed",
+            ].map((item) => (
+              <li key={item} className="flex gap-2">
+                <span className="mt-1 h-2 w-2 rounded-full bg-slate" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </MotionIn>
+        <MotionIn className="card-animate mt-10 rounded-2xl border border-line/80 bg-soft p-6">
+          <h2 className="text-lg font-semibold text-ash">FAQ</h2>
+          <div className="mt-4 space-y-4 text-sm text-muted">
+            {securityFaq.map((item) => (
+              <div key={item.question}>
+                <p className="text-ash">{item.question}</p>
+                <p className="mt-2 text-muted">{item.answer}</p>
+              </div>
+            ))}
+          </div>
+        </MotionIn>
+      </section>
+    </>
+  );
+}

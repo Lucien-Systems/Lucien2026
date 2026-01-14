@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+:root {
+  --ink-900: #0f0f10;
+  --ink-800: #17181b;
+  --ink-600: #2b2c30;
+  --ink-100: #f5f5f7;
+  --paper-100: #fafafa;
+  --paper-300: #e1e1e5;
+  --ink: var(--ink-900);
+  --paper: var(--paper-100);
+  --slate: #c2c2c6;
+  --line: #1e1f22;
+  --soft: #121315;
+  --muted: #9a9aa2;
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-ash: var(--paper);
+  --color-slate: var(--slate);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-muted: var(--muted);
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-ash: var(--paper);
+  --color-slate: var(--slate);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-muted: var(--muted);
+  --font-sans: var(--font-jakarta);
+}
+
+* {
+  border-color: var(--color-line);
+}
+
+body {
+  background: var(--color-ink);
+  color: var(--color-ash);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+::selection {
+  background: rgba(250, 250, 250, 0.12);
+  color: var(--color-ash);
+}
+
+a {
+  color: inherit;
+}
+
+.card-animate {
+  transition: transform 200ms ease, border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.card-animate:hover,
+.card-animate:focus-within {
+  transform: translateY(-2px);
+  border-color: var(--color-slate);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+
+.btn-animate {
+  transition: transform 200ms ease, background-color 200ms ease,
+    border-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+.btn-animate:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
+}
+
+.btn-animate:active {
+  transform: translateY(0);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+button:disabled,
+.btn-animate:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.btn-primary {
+  background-color: var(--ink-900);
+  color: var(--paper-100);
+  border: 1px solid var(--ink-600);
+}
+
+.btn-primary:hover {
+  background-color: var(--ink-800);
+}
+
+.btn-secondary {
+  background-color: transparent;
+  color: var(--ink-100);
+  border: 1px solid var(--ink-600);
+}
+
+.btn-secondary:hover {
+  background-color: rgba(23, 24, 27, 0.4);
+}
+
+input,
+textarea,
+select {
+  background-color: var(--color-soft);
+  color: var(--color-ash);
+  border: 1px solid var(--color-line);
+  color-scheme: dark;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-muted);
+  opacity: 0.7;
+}
+
+select {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23c2c2c6' stroke-width='1.5'><path d='M6 8l4 4 4-4'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 16px 16px;
+}
+
+select option {
+  background-color: var(--color-ink);
+  color: var(--color-ash);
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--paper-300);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-animate {
+    transition: none;
+  }
+
+  .btn-animate:hover,
+  .btn-animate:active {
+    transform: none;
+  }
+
+  .card-animate,
+  .card-animate:hover,
+  .card-animate:focus-within {
+    transition: none;
+    transform: none;
+    box-shadow: none;
+  }
+}

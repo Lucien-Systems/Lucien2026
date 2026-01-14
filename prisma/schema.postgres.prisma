@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Service {
+  id                 String    @id @default(cuid())
+  slug               String    @unique
+  sku                String    @unique
+  title              String
+  pricingModel       String
+  priceFrom          Int?
+  currency           String
+  depositAmountCents Int?
+  deliveryWindow     String
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  inquiries          Inquiry[]
+  orders             Order[]
+}
+
+model Customer {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  organization String
+  role         String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  inquiries    Inquiry[]
+  orders       Order[]
+}
+
+model Inquiry {
+  id           String   @id @default(cuid())
+  serviceId    String?
+  customerId   String?
+  message      String
+  engagement   String?
+  timeline     String?
+  purchaseType String?
+  status       String
+  source       String?
+  consent      Boolean  @default(false)
+  utmSource    String?
+  utmMedium    String?
+  utmCampaign  String?
+  utmTerm      String?
+  utmContent   String?
+  createdAt    DateTime @default(now())
+
+  service  Service?  @relation(fields: [serviceId], references: [id])
+  customer Customer? @relation(fields: [customerId], references: [id])
+}
+
+model Order {
+  id                   String    @id @default(cuid())
+  serviceId            String?
+  customerId           String?
+  status               String
+  purchaseType         String
+  amountCents          Int
+  currency             String
+  stripeSessionId      String?
+  stripePaymentIntentId String?
+  receiptToken         String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  service  Service?  @relation(fields: [serviceId], references: [id])
+  customer Customer? @relation(fields: [customerId], references: [id])
+  payments Payment[]
+}
+
+model Payment {
+  id                   String   @id @default(cuid())
+  orderId              String
+  status               String
+  provider             String
+  amountCents          Int
+  currency             String
+  stripePaymentIntentId String?
+  stripeSessionId      String?
+  stripeEventId        String?  @unique
+  createdAt            DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id])
+}

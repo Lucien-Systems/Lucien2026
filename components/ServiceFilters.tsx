@@ -1,0 +1,135 @@
+"use client";
+
+import { useMemo } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { filterOptions } from "@/content/services";
+
+const filterGroups = [
+  { key: "domain", label: "Domain", options: filterOptions.domains },
+  {
+    key: "engagement",
+    label: "Engagement type",
+    options: filterOptions.engagementTypes,
+  },
+  { key: "industry", label: "Industry", options: filterOptions.industries },
+  { key: "urgency", label: "Urgency", options: filterOptions.urgency },
+];
+
+type SelectedMap = Record<string, string[]>;
+
+export function ServiceFilters() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const selected = useMemo<SelectedMap>(() => {
+    const entries: SelectedMap = {};
+    filterGroups.forEach((group) => {
+      const value = searchParams.get(group.key);
+      entries[group.key] = value
+        ? value.split(",").map((item) => item.trim()).filter(Boolean)
+        : [];
+    });
+    return entries;
+  }, [searchParams]);
+
+  const queryValue = searchParams.get("query") ?? "";
+  const hasFilters =
+    Object.values(selected).some((value) => value.length > 0) ||
+    queryValue.length > 0;
+
+  const updateParam = (key: string, values: string[]) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (values.length === 0) {
+      params.delete(key);
+    } else {
+      params.set(key, values.join(","));
+    }
+    const query = params.toString();
+    router.replace(`${pathname}${query ? `?${query}` : ""}`, {
+      scroll: false,
+    });
+  };
+
+  const updateQuery = (value: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value.trim().length === 0) {
+      params.delete("query");
+    } else {
+      params.set("query", value);
+    }
+    const query = params.toString();
+    router.replace(`${pathname}${query ? `?${query}` : ""}`, {
+      scroll: false,
+    });
+  };
+
+  const toggleValue = (key: string, value: string) => {
+    const current = new Set(selected[key]);
+    if (current.has(value)) {
+      current.delete(value);
+    } else {
+      current.add(value);
+    }
+    updateParam(key, Array.from(current));
+  };
+
+  const clearFilters = () => {
+    router.replace(pathname, { scroll: false });
+  };
+
+  return (
+    <div className="space-y-6 rounded-2xl border border-line/80 bg-soft p-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm uppercase tracking-[0.2em] text-slate">
+          Filters
+        </h2>
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="btn-animate text-xs uppercase tracking-[0.2em] text-slate transition hover:text-ash"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+      <label className="space-y-2 text-sm text-slate">
+        Search services
+        <input
+          value={queryValue}
+          onChange={(event) => updateQuery(event.target.value)}
+          className="w-full rounded-xl border border-line bg-ink px-3 py-2 text-ash"
+          placeholder="Search by outcome or tag"
+        />
+      </label>
+      {filterGroups.map((group) => (
+        <div key={group.key} className="space-y-3">
+          <div className="text-xs uppercase tracking-[0.2em] text-slate">
+            {group.label}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {group.options.map((option) => {
+              const isActive = selected[group.key]?.includes(option);
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => toggleValue(group.key, option)}
+                  aria-pressed={isActive}
+                  className={`btn-animate rounded-full border px-3 py-1 text-[0.65rem] uppercase tracking-[0.2em] transition ${
+                    isActive
+                      ? "border-ash text-ash"
+                      : "border-line text-slate hover:border-slate"
+                  }`}
+                >
+                  {option}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
