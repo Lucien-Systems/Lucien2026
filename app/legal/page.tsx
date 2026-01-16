@@ -3,6 +3,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { buildPageMetadata, breadcrumbSchema, webPageSchema } from "@/lib/seo";
 import { MotionIn } from "@/components/MotionIn";
+import { LegalCta } from "@/components/LegalCta";
 
 export const metadata = buildPageMetadata({
   title: "Legal",
@@ -18,6 +19,7 @@ const legalLinks = [
   { href: "/legal/responsible-use", label: "Responsible Use" },
   { href: "/legal/security-disclosure", label: "Security Disclosure" },
   { href: "/legal/export-controls", label: "Export Controls" },
+  { href: "/procurement", label: "Procurement Guidance" },
 ];
 
 export default function LegalPage() {
@@ -69,6 +71,7 @@ export default function LegalPage() {
             </Link>
           ))}
         </MotionIn>
+        <LegalCta />
       </section>
     </>
   );

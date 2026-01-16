@@ -17,16 +17,18 @@ export default async function ReceiptPage({
   params,
   searchParams,
 }: {
-  params: { id: string };
-  searchParams: { token?: string };
+  params: Promise<{ id: string }>;
+  searchParams: { token?: string } | Promise<{ token?: string }>;
 }) {
-  const isValid = verifyReceiptToken(params.id, searchParams.token ?? null);
+  const { id } = await params;
+  const resolvedSearchParams = await Promise.resolve(searchParams);
+  const isValid = verifyReceiptToken(id, resolvedSearchParams.token ?? null);
   if (!isValid) {
     notFound();
   }
 
   const order = await prisma.order.findUnique({
-    where: { id: params.id },
+    where: { id },
     include: { service: true, customer: true, payments: true },
   });
 
@@ -43,20 +45,20 @@ export default async function ReceiptPage({
         data={
           breadcrumbSchema([
             { name: "Home", path: "/" },
-            { name: "Receipt", path: `/receipt/${params.id}` },
+            { name: "Receipt", path: `/receipt/${id}` },
           ])
         }
       />
       <JsonLd
         id="receipt-webpage"
-        data={webPageSchema({ name: "Receipt", path: `/receipt/${params.id}` })}
+        data={webPageSchema({ name: "Receipt", path: `/receipt/${id}` })}
       />
       <section className="mx-auto w-full max-w-4xl px-6 pb-16 pt-12">
         <MotionIn className="space-y-8">
           <Breadcrumbs
             items={[
               { href: "/", label: "Home" },
-              { href: `/receipt/${params.id}`, label: "Receipt" },
+              { href: `/receipt/${id}`, label: "Receipt" },
             ]}
           />
           <div className="space-y-4">

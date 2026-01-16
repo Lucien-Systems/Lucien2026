@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { brand } from "@/lib/brand";
 
 const footerLinks = [
@@ -7,10 +10,17 @@ const footerLinks = [
   { href: "/security", label: "Security" },
   { href: "/about", label: "About" },
   { href: "/insights", label: "Insights" },
+  { href: "/procurement", label: "Procurement" },
   { href: "/legal", label: "Legal" },
 ];
 
 export function Footer() {
+  const pathname = usePathname();
+
+  if (pathname?.startsWith("/portal") || pathname === "/login") {
+    return null;
+  }
+
   return (
     <footer className="border-t border-line/70">
       <div className="mx-auto w-full max-w-6xl px-6 py-12">

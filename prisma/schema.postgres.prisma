@@ -7,6 +7,143 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum UserRole {
+  lucien_admin
+  lucien_operator
+  org_admin
+  org_user
+}
+
+enum InquiryStatus {
+  new
+  triaged
+  converted
+  closed
+}
+
+enum EngagementStage {
+  triage
+  scope_pack
+  sow
+  delivery
+  handover
+  ongoing
+  closed
+}
+
+enum EngagementStatus {
+  on_track
+  at_risk
+  blocked
+  completed
+}
+
+enum DocumentCategory {
+  nda
+  sow
+  contract
+  deliverable
+  report
+  invoice
+  client_input
+  evidence
+  other
+}
+
+enum MilestoneStatus {
+  planned
+  in_progress
+  complete
+}
+
+enum DeliverableStatus {
+  draft
+  review
+  approved
+}
+
+enum ScopeStatus {
+  draft
+  sent
+  approved
+  rejected
+}
+
+model Org {
+  id         String       @id @default(cuid())
+  name       String       @unique
+  domain     String?
+  createdAt  DateTime     @default(now())
+  users      User[]
+  inquiries  Inquiry[]
+  engagements Engagement[]
+  documents  Document[]
+  milestones Milestone[]
+  deliverables Deliverable[]
+  scopeProposals ScopeProposal[]
+  notifications Notification[]
+  auditEvents AuditEvent[]
+}
+
+model User {
+  id            String     @id @default(cuid())
+  email         String     @unique
+  name          String?
+  role          UserRole   @default(org_user)
+  orgId         String
+  createdAt     DateTime   @default(now())
+  lastLoginAt   DateTime?
+  emailVerified DateTime?
+
+  org        Org       @relation(fields: [orgId], references: [id])
+  accounts   Account[]
+  sessions   Session[]
+  documents  Document[] @relation("UploadedDocuments")
+  auditEvents AuditEvent[]
+  ownedEngagements Engagement[] @relation("EngagementOwner")
+  approvedDeliverables Deliverable[] @relation("DeliverableApprover")
+  scopeProposals ScopeProposal[] @relation("ScopeProposalAuthor")
+  notifications Notification[]
+
+  @@index([orgId])
+}
+
+model Account {
+  id                 String  @id @default(cuid())
+  userId             String
+  type               String
+  provider           String
+  providerAccountId  String
+  refresh_token      String?
+  access_token       String?
+  expires_at         Int?
+  token_type         String?
+  scope              String?
+  id_token           String?
+  session_state      String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
 model Service {
   id                 String    @id @default(cuid())
   slug               String    @unique
@@ -36,25 +173,198 @@ model Customer {
 }
 
 model Inquiry {
-  id           String   @id @default(cuid())
-  serviceId    String?
-  customerId   String?
-  message      String
+  id           String        @id @default(cuid())
+  orgId        String
+  organization String
+  contactName  String?
+  contactEmail String
+  role         String?
+  emailHash    String
+  serviceSlug  String
+  timeframe    String
+  note         String?
+  mode         String?
+  message      String?
   engagement   String?
   timeline     String?
   purchaseType String?
-  status       String
+  status       InquiryStatus @default(new)
   source       String?
-  consent      Boolean  @default(false)
+  consent      Boolean       @default(false)
   utmSource    String?
   utmMedium    String?
   utmCampaign  String?
   utmTerm      String?
   utmContent   String?
-  createdAt    DateTime @default(now())
+  createdAt    DateTime      @default(now())
+  serviceId    String?
+  customerId   String?
 
+  org      Org       @relation(fields: [orgId], references: [id])
   service  Service?  @relation(fields: [serviceId], references: [id])
   customer Customer? @relation(fields: [customerId], references: [id])
+  engagementRecord Engagement?
+  scopeProposals ScopeProposal[]
+  documents Document[]
+
+  @@index([orgId])
+  @@index([status])
+}
+
+model Engagement {
+  id            String           @id @default(cuid())
+  orgId         String
+  title         String
+  serviceSlug   String?
+  stage         EngagementStage  @default(triage)
+  status        EngagementStatus @default(on_track)
+  startDate     DateTime?
+  targetDate    DateTime?
+  procurementRef String?
+  ownerId       String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  inquiryId     String?          @unique
+
+  org       Org      @relation(fields: [orgId], references: [id])
+  inquiry   Inquiry? @relation(fields: [inquiryId], references: [id])
+  owner     User?    @relation("EngagementOwner", fields: [ownerId], references: [id])
+  documents Document[]
+  milestones Milestone[]
+  deliverables Deliverable[]
+  scopeProposals ScopeProposal[]
+
+  @@index([orgId])
+}
+
+model Document {
+  id               String           @id @default(cuid())
+  orgId            String
+  engagementId     String?
+  inquiryId        String?
+  category         DocumentCategory
+  name             String
+  mimeType         String
+  size             Int
+  checksum         String?
+  storageKey       String
+  createdAt        DateTime         @default(now())
+  uploadedByUserId String?
+
+  org         Org         @relation(fields: [orgId], references: [id])
+  engagement  Engagement? @relation(fields: [engagementId], references: [id])
+  inquiry     Inquiry?    @relation(fields: [inquiryId], references: [id])
+  uploadedBy  User?       @relation("UploadedDocuments", fields: [uploadedByUserId], references: [id])
+  deliverable Deliverable?
+
+  @@index([orgId])
+  @@index([engagementId])
+  @@index([inquiryId])
+}
+
+model AuditEvent {
+  id           String   @id @default(cuid())
+  orgId        String
+  userId       String?
+  action       String
+  resourceType String
+  resourceId   String?
+  metaJson     String?
+  ip           String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+
+  org  Org   @relation(fields: [orgId], references: [id])
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([orgId, createdAt])
+}
+
+model Milestone {
+  id           String          @id @default(cuid())
+  orgId        String
+  engagementId String
+  title        String
+  dueDate      DateTime?
+  status       MilestoneStatus @default(planned)
+  order        Int             @default(0)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  org        Org        @relation(fields: [orgId], references: [id])
+  engagement Engagement @relation(fields: [engagementId], references: [id])
+
+  @@index([orgId])
+  @@index([engagementId])
+}
+
+model Deliverable {
+  id            String           @id @default(cuid())
+  orgId         String
+  engagementId  String
+  title         String
+  status        DeliverableStatus @default(draft)
+  documentId    String?          @unique
+  approvedAt    DateTime?
+  approvedById  String?
+  approvalNote  String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  org        Org        @relation(fields: [orgId], references: [id])
+  engagement Engagement @relation(fields: [engagementId], references: [id])
+  document   Document?  @relation(fields: [documentId], references: [id])
+  approvedBy User?      @relation("DeliverableApprover", fields: [approvedById], references: [id])
+
+  @@index([orgId])
+  @@index([engagementId])
+}
+
+model ScopeProposal {
+  id             String      @id @default(cuid())
+  orgId          String
+  inquiryId      String?
+  engagementId   String?
+  title          String
+  fixedPriceEUR  Int
+  scopeSummary   String
+  deliverablesJson Json
+  status         ScopeStatus @default(draft)
+  clientNote     String?
+  createdById    String?
+  sentAt         DateTime?
+  approvedAt     DateTime?
+  rejectedAt     DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  org        Org        @relation(fields: [orgId], references: [id])
+  inquiry    Inquiry?   @relation(fields: [inquiryId], references: [id])
+  engagement Engagement? @relation(fields: [engagementId], references: [id])
+  createdBy  User?      @relation("ScopeProposalAuthor", fields: [createdById], references: [id])
+
+  @@index([orgId])
+  @@index([inquiryId])
+  @@index([engagementId])
+}
+
+model Notification {
+  id              String   @id @default(cuid())
+  orgId           String
+  recipientUserId String
+  type            String
+  title           String
+  body            String
+  entityType      String?
+  entityId        String?
+  readAt          DateTime?
+  createdAt       DateTime @default(now())
+
+  org      Org  @relation(fields: [orgId], references: [id])
+  recipient User @relation(fields: [recipientUserId], references: [id])
+
+  @@index([orgId])
+  @@index([recipientUserId, readAt])
 }
 
 model Order {

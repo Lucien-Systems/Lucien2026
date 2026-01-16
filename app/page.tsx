@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { MotionIn } from "@/components/MotionIn";
 import { JsonLd } from "@/components/JsonLd";
-import { buildPageMetadata, organizationSchema, websiteSchema } from "@/lib/seo";
+import {
+  buildPageMetadata,
+  organizationSchema,
+  websiteSchema,
+  webPageSchema,
+} from "@/lib/seo";
 import { SystemMapClient } from "@/components/SystemMapClient";
 
 export const metadata = buildPageMetadata({
@@ -22,6 +27,7 @@ export default function Home() {
     <>
       <JsonLd id="org-schema" data={organizationSchema()} />
       <JsonLd id="website-schema" data={websiteSchema()} />
+      <JsonLd id="home-webpage" data={webPageSchema({ name: "Home", path: "/" })} />
       <section className="mx-auto w-full max-w-6xl px-6 pb-16 pt-16">
         <MotionIn className="grid gap-10 md:grid-cols-[1.15fr_0.85fr] md:items-center">
           <div className="space-y-6">
@@ -42,10 +48,10 @@ export default function Home() {
                 Explore Solutions
               </Link>
               <Link
-                href="/contact"
+                href="/request-scope"
                 className="btn-animate btn-secondary rounded-full px-6 py-3 text-xs uppercase tracking-[0.2em]"
               >
-                Secure Inquiry
+                Request scope
               </Link>
             </div>
           </div>

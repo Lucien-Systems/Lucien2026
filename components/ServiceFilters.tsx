@@ -4,6 +4,25 @@ import { useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { filterOptions } from "@/content/services";
 
+const suggestions = [
+  "delivery delays",
+  "quality issues",
+  "missed deadlines",
+  "program out of control",
+  "project recovery",
+  "handover failure",
+  "legacy systems",
+  "poor architecture",
+  "integration issues",
+  "IT/OT integration",
+  "data inconsistency",
+  "no real-time visibility",
+  "AI pilot",
+  "decision support",
+  "audit readiness",
+  "security posture",
+];
+
 const filterGroups = [
   { key: "domain", label: "Domain", options: filterOptions.domains },
   {
@@ -33,7 +52,7 @@ export function ServiceFilters() {
     return entries;
   }, [searchParams]);
 
-  const queryValue = searchParams.get("query") ?? "";
+  const queryValue = searchParams.get("q") ?? "";
   const hasFilters =
     Object.values(selected).some((value) => value.length > 0) ||
     queryValue.length > 0;
@@ -54,14 +73,30 @@ export function ServiceFilters() {
   const updateQuery = (value: string) => {
     const params = new URLSearchParams(searchParams.toString());
     if (value.trim().length === 0) {
+      params.delete("q");
       params.delete("query");
     } else {
-      params.set("query", value);
+      params.set("q", value);
+      params.delete("query");
     }
     const query = params.toString();
     router.replace(`${pathname}${query ? `?${query}` : ""}`, {
       scroll: false,
     });
+  };
+
+  const applySuggestion = (value: string) => {
+    const trimmed = queryValue.trim();
+    const tokens = trimmed
+      .toLowerCase()
+      .split(/[,\s]+/)
+      .map((token) => token.trim())
+      .filter(Boolean);
+    if (tokens.includes(value.toLowerCase())) {
+      return;
+    }
+    const nextValue = trimmed ? `${trimmed}, ${value}` : value;
+    updateQuery(nextValue);
   };
 
   const toggleValue = (key: string, value: string) => {
@@ -95,14 +130,31 @@ export function ServiceFilters() {
         )}
       </div>
       <label className="space-y-2 text-sm text-slate">
-        Search services
+        Describe your problem
         <input
           value={queryValue}
           onChange={(event) => updateQuery(event.target.value)}
           className="w-full rounded-xl border border-line bg-ink px-3 py-2 text-ash"
-          placeholder="Search by outcome or tag"
+          placeholder="delivery delays, quality issues, vendor lock-in, audit readiness…"
         />
       </label>
+      <div className="space-y-3">
+        <div className="text-xs uppercase tracking-[0.2em] text-slate">
+          Suggestions
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {suggestions.map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => applySuggestion(item)}
+              className="btn-animate rounded-full border border-line px-3 py-1 text-[0.65rem] uppercase tracking-[0.2em] text-slate transition hover:border-slate"
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+      </div>
       {filterGroups.map((group) => (
         <div key={group.key} className="space-y-3">
           <div className="text-xs uppercase tracking-[0.2em] text-slate">

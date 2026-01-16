@@ -9,3 +9,5 @@ Key dependencies include (non-exhaustive):
 - Prisma
 - Stripe SDK
 - Framer Motion
+- NextAuth (Auth.js)
+- Nodemailer

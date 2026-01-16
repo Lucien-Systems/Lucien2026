@@ -3,21 +3,23 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { insights } from "@/content/insights";
 import { services } from "@/content/services";
+import { formatDurationRange } from "@/lib/commerce";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
-import { buildPageMetadata, breadcrumbSchema } from "@/lib/seo";
+import { buildPageMetadata, breadcrumbSchema, webPageSchema } from "@/lib/seo";
 import { MotionIn } from "@/components/MotionIn";
 
 export function generateStaticParams() {
   return insights.map((item) => ({ slug: item.slug }));
 }
 
-export function generateMetadata({
+export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
-}): Metadata {
-  const insight = insights.find((item) => item.slug === params.slug);
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const insight = insights.find((item) => item.slug === slug);
   if (!insight) {
     return buildPageMetadata({
       title: "Insight Not Found",
@@ -34,12 +36,13 @@ export function generateMetadata({
   });
 }
 
-export default function InsightDetailPage({
+export default async function InsightDetailPage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
-  const insight = insights.find((item) => item.slug === params.slug);
+  const { slug } = await params;
+  const insight = insights.find((item) => item.slug === slug);
 
   if (!insight) {
     notFound();
@@ -60,6 +63,13 @@ export default function InsightDetailPage({
             { name: insight.title, path: `/insights/${insight.slug}` },
           ])
         }
+      />
+      <JsonLd
+        id={`insight-webpage-${insight.slug}`}
+        data={webPageSchema({
+          name: insight.title,
+          path: `/insights/${insight.slug}`,
+        })}
       />
       <section className="mx-auto w-full max-w-4xl px-6 pb-16 pt-12">
         <MotionIn className="space-y-6">
@@ -123,7 +133,7 @@ export default function InsightDetailPage({
                   >
                     <span>{service.title}</span>
                     <span className="text-[0.65rem] uppercase tracking-[0.2em] text-muted">
-                      {service.typicalDuration}
+                      {formatDurationRange(service)}
                     </span>
                   </Link>
                 </MotionIn>
@@ -131,6 +141,31 @@ export default function InsightDetailPage({
             </div>
           </MotionIn>
         )}
+        <MotionIn className="card-animate mt-10 flex flex-col items-start justify-between gap-6 rounded-2xl border border-line/80 bg-soft p-6 md:flex-row md:items-center">
+          <div className="space-y-3">
+            <h2 className="text-xl font-semibold text-ash">
+              Ready to apply this insight
+            </h2>
+            <p className="text-sm text-muted">
+              Explore the marketplace or open a secure inquiry to discuss your
+              mission context.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/marketplace"
+              className="btn-animate btn-secondary rounded-full px-6 py-2 text-xs uppercase tracking-[0.2em]"
+            >
+              Marketplace
+            </Link>
+            <Link
+              href="/request-scope"
+              className="btn-animate btn-primary rounded-full px-6 py-2 text-xs uppercase tracking-[0.2em]"
+            >
+              Request scope
+            </Link>
+          </div>
+        </MotionIn>
       </section>
     </>
   );

@@ -24,6 +24,8 @@
 .DS_Store
 *.pem
 *.db
+/.local-storage
+.tmp-schema.sql
 
 # debug
 npm-debug.log*

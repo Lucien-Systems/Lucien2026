@@ -110,14 +110,14 @@ export function serviceSchema(service: Service) {
     "@context": "https://schema.org",
     "@type": "Service",
     name: service.title,
-    description: service.outcome,
+    description: service.oneLine,
     provider: {
       "@type": "Organization",
       name: brand.name,
       url: siteUrl,
     },
     areaServed: "Global",
-    serviceType: service.domains,
+    serviceType: service.domains?.length ? service.domains : undefined,
   };
 }
 

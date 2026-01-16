@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
-import { buildPageMetadata, breadcrumbSchema } from "@/lib/seo";
+import { buildPageMetadata, breadcrumbSchema, webPageSchema } from "@/lib/seo";
 import { MotionIn } from "@/components/MotionIn";
 
 export const metadata = buildPageMetadata({
@@ -23,6 +23,10 @@ export default function AboutPage() {
             { name: "About", path: "/about" },
           ])
         }
+      />
+      <JsonLd
+        id="about-webpage"
+        data={webPageSchema({ name: "About", path: "/about" })}
       />
       <section className="mx-auto w-full max-w-5xl px-6 pb-16 pt-12">
         <MotionIn className="space-y-8">

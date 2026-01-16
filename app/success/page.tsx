@@ -16,10 +16,13 @@ export const metadata = buildPageMetadata({
 export default async function SuccessPage({
   searchParams,
 }: {
-  searchParams: { order?: string; token?: string };
+  searchParams:
+    | { order?: string; token?: string }
+    | Promise<{ order?: string; token?: string }>;
 }) {
-  const orderId = searchParams.order;
-  const token = searchParams.token;
+  const resolvedSearchParams = await Promise.resolve(searchParams);
+  const orderId = resolvedSearchParams.order;
+  const token = resolvedSearchParams.token;
   const isValid = orderId ? verifyReceiptToken(orderId, token ?? null) : false;
   const order = orderId && isValid
     ? await prisma.order.findUnique({

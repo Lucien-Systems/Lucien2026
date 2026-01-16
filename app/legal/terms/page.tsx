@@ -2,6 +2,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { buildPageMetadata, breadcrumbSchema, webPageSchema } from "@/lib/seo";
 import { MotionIn } from "@/components/MotionIn";
+import { LegalCta } from "@/components/LegalCta";
 import { brand } from "@/lib/brand";
 
 export const metadata = buildPageMetadata({
@@ -98,6 +99,7 @@ export default function TermsPage() {
             </div>
           ))}
         </MotionIn>
+        <LegalCta />
       </section>
     </>
   );

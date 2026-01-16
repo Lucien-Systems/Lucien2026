@@ -48,9 +48,9 @@ export const insights: Insight[] = [
       },
     ],
     relatedServices: [
-      "mission-assurance-architecture",
-      "resilient-platform-build",
-      "secure-data-fusion",
+      "system-architecture-assessment",
+      "target-architecture-roadmap",
+      "secure-real-time-data-architecture",
     ],
   },
   {
@@ -86,9 +86,9 @@ export const insights: Insight[] = [
       },
     ],
     relatedServices: [
-      "industrial-ai-readiness",
-      "critical-infrastructure-ai-ops",
-      "autonomy-risk-review",
+      "data-ai-decision-support-pilot",
+      "production-supply-chain-optimization",
+      "system-architecture-assessment",
     ],
   },
   {
@@ -124,9 +124,9 @@ export const insights: Insight[] = [
       },
     ],
     relatedServices: [
-      "zero-trust-implementation",
-      "ot-security-baseline",
-      "secure-data-fusion",
+      "secure-real-time-data-architecture",
+      "system-architecture-assessment",
+      "project-takeover-stabilization",
     ],
   },
   {
@@ -161,9 +161,9 @@ export const insights: Insight[] = [
       },
     ],
     relatedServices: [
-      "mission-assurance-architecture",
-      "resilient-platform-build",
-      "logistics-command-optimization",
+      "system-architecture-assessment",
+      "secure-real-time-data-architecture",
+      "production-supply-chain-optimization",
     ],
   },
   {
@@ -198,9 +198,9 @@ export const insights: Insight[] = [
       },
     ],
     relatedServices: [
-      "ot-security-baseline",
-      "public-sector-modernization",
-      "secure-data-fusion",
+      "target-architecture-roadmap",
+      "production-supply-chain-optimization",
+      "procurement-ready-technology-review",
     ],
   },
 ];

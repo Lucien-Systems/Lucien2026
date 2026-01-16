@@ -7,10 +7,47 @@
 - Built legal/compliance hub + pages and wired legal links in header/footer with compliance footer line.
 - Applied UI/UX fixes, animations, mobile header behavior, and navigation/link hygiene; added favicon + security.txt.
 - Added SEO metadata + JSON-LD, sitemap/robots, CSP/security headers, and CWV optimizations (lazy-load SystemMap/filters, loading routes).
+- Added procurement guidance page and legal CTAs across compliance docs.
 - Added Playwright navigation smoke tests; build + lint pass.
+- Replaced marketplace data with problem-driven engagements and pricing transparency.
+- Implemented full engagement detail template with fit validation, deliverables, inputs, pricing, and scope CTA.
+- Added request-scope flow (/request-scope + confirmation) with prefilled context and short form.
+- Updated procurement page to align with pricing, inclusions, on-site policy, and security posture.
+- Updated SEO/JSON-LD for new routes and service data.
+- Finalized services model with procurement-ready deliverables, realistic pricing/time ranges, and clear A/B/C structure.
+- Expanded services catalog to 20+ procurement-ready engagements with consistent filters and scope-first CTAs.
+- Portal expansion: RBAC portal shell with admin/user navigation, notifications bell, and noindex metadata for all portal routes.
+- Engagement workflow: staff-only editing for stage/status/owner/dates/procurement ref plus milestones + deliverables with client approvals.
+- Scope proposals: /portal/scopes list + detail, inquiry → scope proposal creation, client approve/reject with audit + notifications.
+- Document workflow: admin uploads + client-limited uploads (client_input/evidence) with MIME/size guards and audit logging.
+- Admin management: /portal/admin/orgs and /portal/admin/users for org/user creation and role assignment.
+- Notifications: DB-first notifications on inquiry creation, scope events, document upload, deliverable approval; /portal/notifications list + mark read.
+- Seed/demo: internal + client orgs/users, inquiries, engagement, milestones, deliverables, documents, and scope proposal.
+- Tests: Playwright login flows for admin + client, inquiry conversion, and marketplace/detail navigation.
+
+## Repro + Root Cause (Nav)
+- Baseline check: ran `npm run dev` and navigated via headless Playwright on desktop + mobile. URLs changed and H1s rendered for all target routes; no console errors detected.
+- Observed: mobile menu overlay closes after navigation (after exit animation), allowing content interaction.
+- Root cause (likely original report): menu overlay/state not being cleared across route changes, leaving a fixed layer over new content.
+- Fix: close menu + clear hidden header state on link click and on pathname change, ensuring overlay unmounts.
+
+## Fix Applied (Post-audit)
+- Checkout redirects: internal `redirectUrl` now uses `router.push`; external Stripe URLs still use `window.location`.
+- Overlay interaction: mobile backdrop uses `pointer-events-none` during exit via `isClosing`; ESC uses `closeMenu`; added dev-only overlay state logs and data attributes for test assertions.
+- Tests: mobile Playwright step now asserts overlay hidden and clicks a filter chip to confirm pointer events after navigation.
+- Verified: `npm run lint`, `npm run build`, `npm run test:e2e` passed.
+- Not verified: manual browser repro of the reported “reload feel” on your machine.
+
+## Marketplace 440 / Detail Route
+- Root cause: `params` is a Promise in Next 16 and was accessed synchronously in `/marketplace/[slug]`, which resulted in `slug` being `undefined` and triggering `notFound()` for every detail page.
+- Fix: await `params` in `app/marketplace/[slug]/page.tsx` (and aligned `app/insights/[slug]/page.tsx`, `app/receipt/[id]/page.tsx`), plus `normalizeSlug` for defensive matching.
+- Verification: `curl http://localhost:3000/marketplace/system-architecture-assessment` returns 200 and renders the correct H1; Playwright e2e test clicks a marketplace card and asserts detail page loads.
 
 ## TODO
-- (Optional) Run `npm run test` after installing Playwright browsers if you want the e2e smoke tests to execute locally.
+- (Optional) Run `npx playwright install` on fresh machines before `npm run test:e2e`.
+- Stripe deposit checkout for scope flow (not implemented in this iteration).
+- Refine service copy once real portfolio/case studies are available.
+- Portal enhancements: SSO/SAML, notifications email delivery, approvals/workflows, billing, and fine-grained document permissions.
 
 ## Performance report
 - Changes: lazy-loaded heavy client widgets (SystemMap, marketplace filters), fixed aspect placeholders to reduce CLS, swapped to `next/font` with `display: swap`, added route-level loading UIs, tightened caching headers for static assets, and trimmed client-only usage to interactive components.
@@ -29,10 +66,27 @@
 - `npm run dev`
 - `npm run build`
 - `npm run lint`
+- `npm run test:e2e`
 - `npm run test`
+
+## Where to edit offerings
+- `content/services.ts`
+
+## Verification steps
+- Click `/marketplace` → select a service → click “Request scope” → confirm page loads.
+- Verify the service and mode are prefilled in `/request-scope`.
+- Confirm the form stays short (max 6 required fields) and submission redirects to confirmation.
+- View page source and confirm JSON-LD script tags are present.
 
 ## Env vars
 - `DATABASE_URL` (local: `file:./dev.db`; prod: Postgres URL)
+- `NEXTAUTH_SECRET`
+- `NEXTAUTH_URL`
+- `EMAIL_SERVER` (SMTP connection string)
+- `EMAIL_FROM`
+- `ADMIN_EMAIL`
+- `DEV_LOGIN_EMAIL` (dev only)
+- `REQUIRE_SCOPE_APPROVAL` (`true` to require an approved scope before conversion)
 - `STRIPE_SECRET_KEY`
 - `STRIPE_WEBHOOK_SECRET`
 - `RECEIPT_SECRET`
@@ -44,6 +98,7 @@
 - Self-host: ensure HTTPS for HSTS; set CSP-compatible origins; run migrations and seed as needed.
 
 ## Files changed
+- AUDIT.md
 - .gitignore
 - LICENSE
 - NOTICE
@@ -66,6 +121,9 @@
 - app/about/page.tsx
 - app/contact/page.tsx
 - app/capabilities/page.tsx
+- app/procurement/page.tsx
+- app/request-scope/page.tsx
+- app/request-scope/confirm/page.tsx
 - app/legal/page.tsx
 - app/legal/terms/page.tsx
 - app/legal/privacy/page.tsx
@@ -88,6 +146,7 @@
 - components/ServiceCard.tsx
 - components/ServiceFilters.tsx
 - components/CheckoutButton.tsx
+- components/LegalCta.tsx
 - components/JsonLd.tsx
 - components/Breadcrumbs.tsx
 - content/services.ts

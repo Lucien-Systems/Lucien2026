@@ -1,11 +1,26 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { services } from "@/content/services";
-import { getPricingLabel } from "@/lib/commerce";
 import { ServiceFilters } from "@/components/ServiceFilters";
 import { ServiceCard } from "@/components/ServiceCard";
+
+const urgencyPriority = ["2-4 weeks", "6-12 weeks", "3-6 months"];
+const engagementPriority = ["Audit", "Architecture", "Build", "Operate"];
+
+const normalizeText = (value: string) =>
+  value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+const tokenizeQuery = (value: string) =>
+  normalizeText(value)
+    .split(/[,\s]+/)
+    .map((token) => token.trim())
+    .filter(Boolean);
 
 export function MarketplaceClient() {
   const searchParams = useSearchParams();
@@ -24,9 +39,10 @@ export function MarketplaceClient() {
     const engagement = getValues("engagement");
     const industry = getValues("industry");
     const urgency = getValues("urgency");
-    const query = searchParams.get("query")?.toLowerCase() ?? "";
+    const query = searchParams.get("q") ?? "";
+    const tokens = tokenizeQuery(query);
 
-    return services.filter((service) => {
+    const matchesFilters = services.map((service) => {
       const domainMatch =
         domain.length === 0 ||
         domain.some((item) => service.domains.includes(item));
@@ -39,58 +55,85 @@ export function MarketplaceClient() {
       const urgencyMatch =
         urgency.length === 0 ||
         urgency.some((item) => service.urgency.includes(item));
-      const queryMatch =
-        query.length === 0 ||
-        service.title.toLowerCase().includes(query) ||
-        service.outcome.toLowerCase().includes(query) ||
-        service.tags.join(" ").toLowerCase().includes(query);
-
-      return (
-        domainMatch &&
-        engagementMatch &&
-        industryMatch &&
-        urgencyMatch &&
-        queryMatch
+      const searchText = normalizeText(
+        [
+          service.title,
+          service.oneLine,
+          service.problemStatement,
+          service.tags.join(" "),
+        ].join(" "),
       );
+      const queryMatch =
+        tokens.length === 0 || tokens.every((token) => searchText.includes(token));
+      const relevanceScore = tokens.reduce(
+        (score, token) => score + (searchText.includes(token) ? 1 : 0),
+        0,
+      );
+
+      return {
+        service,
+        relevanceScore,
+        matches:
+          domainMatch &&
+          engagementMatch &&
+          industryMatch &&
+          urgencyMatch &&
+          queryMatch,
+      };
     });
+
+    const sorted = matchesFilters
+      .filter((item) => item.matches)
+      .sort((a, b) => {
+        if (tokens.length > 0 && a.relevanceScore !== b.relevanceScore) {
+          return b.relevanceScore - a.relevanceScore;
+        }
+
+        const urgencyRank = (value: string[]) => {
+          const indexes = value
+            .map((item) => urgencyPriority.indexOf(item))
+            .filter((index) => index >= 0);
+          return indexes.length > 0 ? Math.min(...indexes) : urgencyPriority.length;
+        };
+
+        const engagementRank = (value: string[]) => {
+          const indexes = value
+            .map((item) => engagementPriority.indexOf(item))
+            .filter((index) => index >= 0);
+          return indexes.length > 0
+            ? Math.min(...indexes)
+            : engagementPriority.length;
+        };
+
+        const urgencyCompare =
+          urgencyRank(a.service.urgency) - urgencyRank(b.service.urgency);
+        if (urgencyCompare !== 0) {
+          return urgencyCompare;
+        }
+
+        const engagementCompare =
+          engagementRank(a.service.engagementTypes) -
+          engagementRank(b.service.engagementTypes);
+        if (engagementCompare !== 0) {
+          return engagementCompare;
+        }
+
+        const titleCompare = a.service.title.localeCompare(b.service.title);
+        if (titleCompare !== 0) {
+          return titleCompare;
+        }
+
+        return a.service.slug.localeCompare(b.service.slug);
+      })
+      .map((item) => item.service);
+
+    return sorted;
   }, [searchParams]);
 
-  const compare = useMemo(() => {
-    const value = searchParams.get("compare");
-    if (!value) return [];
-    return value
-      .split(",")
-      .map((slug) => slug.trim())
-      .filter(Boolean)
-      .slice(0, 3);
-  }, [searchParams]);
-
-  const updateCompare = (next: string[]) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (next.length === 0) {
-      params.delete("compare");
-    } else {
-      params.set("compare", next.join(","));
-    }
-    const query = params.toString();
-    router.replace(`${pathname}${query ? `?${query}` : ""}`, {
-      scroll: false,
-    });
-  };
-
-  const toggleCompare = (slug: string) => {
-    const set = new Set(compare);
-    if (set.has(slug)) {
-      set.delete(slug);
-    } else if (set.size < 3) {
-      set.add(slug);
-    }
-    updateCompare(Array.from(set));
-  };
-
-  const compareServices = services.filter((service) =>
-    compare.includes(service.slug),
-  );
+  const queryParam = searchParams.get("q") ?? "";
+  const requestScopeHref = queryParam
+    ? `/request-scope?problem=${encodeURIComponent(queryParam)}`
+    : "/request-scope";
 
   return (
     <div className="grid gap-10 lg:grid-cols-[280px_1fr]">
@@ -101,65 +144,32 @@ export function MarketplaceClient() {
             {filteredServices.length} services
           </h2>
         </div>
-        {compareServices.length > 0 && (
-          <div className="rounded-2xl border border-line/80 bg-soft p-6">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm uppercase tracking-[0.2em] text-slate">
-                Compare ({compareServices.length}/3)
-              </h3>
-              <button
-                type="button"
-                onClick={() => updateCompare([])}
-                className="btn-animate text-xs uppercase tracking-[0.2em] text-slate transition hover:text-ash"
-              >
-                Clear
-              </button>
-            </div>
-            <div className="mt-4 grid gap-4 lg:grid-cols-3">
-              {compareServices.map((service) => (
-                <div
-                  key={service.slug}
-                  className="card-animate rounded-2xl border border-line/80 bg-ink p-4"
-                >
-                  <div className="text-xs uppercase tracking-[0.2em] text-slate">
-                    {service.title}
-                  </div>
-                  <p className="mt-2 text-sm text-muted">
-                    {getPricingLabel(service)}
-                  </p>
-                  <ul className="mt-3 space-y-2 text-xs text-muted">
-                    <li>Duration: {service.typicalDuration}</li>
-                    <li>Delivery: {service.deliveryWindow}</li>
-                    <li>Engagement: {service.engagementTypes.join(", ")}</li>
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
         {filteredServices.length === 0 ? (
           <div className="rounded-2xl border border-line/80 bg-soft p-8 text-sm text-muted">
             <p>
-              No services match the current filters. Adjust the selections to
-              broaden your view.
+              No exact match. Request scope and we’ll map your problem to the
+              right engagement.
             </p>
-            <button
-              type="button"
-              onClick={() => router.replace(pathname)}
-              className="btn-animate btn-secondary mt-4 rounded-full px-4 py-2 text-[0.65rem] uppercase tracking-[0.2em]"
-            >
-              Clear filters
-            </button>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link
+                href={requestScopeHref}
+                className="btn-animate btn-secondary rounded-full px-4 py-2 text-[0.65rem] uppercase tracking-[0.2em]"
+              >
+                Request scope
+              </Link>
+              <button
+                type="button"
+                onClick={() => router.replace(pathname)}
+                className="btn-animate rounded-full border border-line px-4 py-2 text-[0.65rem] uppercase tracking-[0.2em] text-slate transition hover:border-slate"
+              >
+                Clear filters
+              </button>
+            </div>
           </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {filteredServices.map((service) => (
-              <ServiceCard
-                key={service.slug}
-                service={service}
-                onCompareToggle={toggleCompare}
-                isCompared={compare.includes(service.slug)}
-              />
+              <ServiceCard key={service.slug} service={service} />
             ))}
           </div>
         )}

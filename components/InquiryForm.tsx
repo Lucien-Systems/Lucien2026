@@ -1,47 +1,38 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { services } from "@/content/services";
 
-const engagementOptions = [
-  "Audit",
-  "Architecture",
-  "Build",
-  "Operate",
-  "Not sure yet",
-];
-
-const timelineOptions = [
-  "2-4 weeks",
-  "6-12 weeks",
-  "3-6 months",
-  "Flexible",
+const timeframeOptions = [
+  "Immediate",
+  "1-3 months",
+  "Strategic",
 ];
 
 type InquiryFormProps = {
   initialService?: string;
-  purchaseType?: string;
+  initialMode?: string;
+  redirectTo?: string;
 };
 
 export function InquiryForm({
   initialService = "",
-  purchaseType = "quote",
+  initialMode = "remote",
+  redirectTo = "/request-scope/confirm",
 }: InquiryFormProps) {
+  const router = useRouter();
   const [status, setStatus] = useState<
     "idle" | "submitting" | "success" | "error"
   >("idle");
   const [service, setService] = useState(initialService);
-  const selectedService = services.find((item) => item.slug === service);
-  const showEngagement = selectedService?.intakeFieldsOverrides?.engagement !== false;
-  const showTimeline = selectedService?.intakeFieldsOverrides?.timeline !== false;
+  const [mode] = useState(initialMode);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
-  const [receiptId, setReceiptId] = useState<string | null>(null);
 
   const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setStatus("submitting");
     setErrors({});
-    setReceiptId(null);
 
     const formData = new FormData(event.currentTarget);
     const consent = formData.get("consent") === "on";
@@ -55,14 +46,20 @@ export function InquiryForm({
           ...payload,
           serviceSlug: service,
           consent,
-          purchaseType,
+          mode,
         }),
       });
       const data = await response.json();
 
       if (response.status === 202 && data?.ok) {
         setStatus("success");
-        setReceiptId(data.id ?? null);
+        if (redirectTo) {
+          const url = new URL(redirectTo, window.location.origin);
+          if (data?.id) {
+            url.searchParams.set("id", data.id);
+          }
+          router.push(`${url.pathname}${url.search}`);
+        }
         event.currentTarget.reset();
         setService("");
       } else if (response.status === 400 && data?.errors) {
@@ -81,25 +78,72 @@ export function InquiryForm({
       onSubmit={onSubmit}
       className="space-y-6 rounded-2xl border border-line/80 bg-soft p-6"
     >
-      {status === "success" && (
-        <div className="rounded-2xl border border-line/80 bg-ink p-4 text-sm text-ash">
-          <p>Inquiry received. We will review securely.</p>
-          {receiptId && (
-            <p className="mt-2 text-xs text-muted">Reference ID: {receiptId}</p>
-          )}
-        </div>
-      )}
+      <div className="text-xs uppercase tracking-[0.2em] text-slate">
+        Delivery mode: <span className="text-ash">{mode}</span>
+      </div>
       <div className="grid gap-4 md:grid-cols-2">
         <label className="space-y-2 text-sm text-slate">
-          Name
+          Organization name
           <input
-            name="name"
+            name="organization"
             required
-            aria-invalid={Boolean(errors.name?.length)}
+            aria-invalid={Boolean(errors.organization?.length)}
             className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
           />
-          {errors.name?.[0] && (
-            <p className="text-xs text-[#E5A4A4]">{errors.name[0]}</p>
+          {errors.organization?.[0] && (
+            <p className="text-xs text-[#E5A4A4]">{errors.organization[0]}</p>
+          )}
+        </label>
+        <label className="space-y-2 text-sm text-slate">
+          Your role
+          <input
+            name="role"
+            required
+            aria-invalid={Boolean(errors.role?.length)}
+            className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
+          />
+          {errors.role?.[0] && (
+            <p className="text-xs text-[#E5A4A4]">{errors.role[0]}</p>
+          )}
+        </label>
+        <label className="space-y-2 text-sm text-slate">
+          Problem area
+          <select
+            name="serviceSlug"
+            value={service}
+            onChange={(event) => setService(event.target.value)}
+            required
+            aria-invalid={Boolean(errors.serviceSlug?.length)}
+            className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
+          >
+            <option value="">Select a service</option>
+            {services.map((item) => (
+              <option key={item.slug} value={item.slug}>
+                {item.title}
+              </option>
+            ))}
+          </select>
+          {errors.serviceSlug?.[0] && (
+            <p className="text-xs text-[#E5A4A4]">{errors.serviceSlug[0]}</p>
+          )}
+        </label>
+        <label className="space-y-2 text-sm text-slate">
+          Timeframe
+          <select
+            name="timeframe"
+            required
+            aria-invalid={Boolean(errors.timeframe?.length)}
+            className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
+          >
+            <option value="">Select a timeframe</option>
+            {timeframeOptions.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+          {errors.timeframe?.[0] && (
+            <p className="text-xs text-[#E5A4A4]">{errors.timeframe[0]}</p>
           )}
         </label>
         <label className="space-y-2 text-sm text-slate">
@@ -115,102 +159,18 @@ export function InquiryForm({
             <p className="text-xs text-[#E5A4A4]">{errors.email[0]}</p>
           )}
         </label>
-        <label className="space-y-2 text-sm text-slate">
-          Organization
-          <input
-            name="organization"
-            required
-            aria-invalid={Boolean(errors.organization?.length)}
-            className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
-          />
-          {errors.organization?.[0] && (
-            <p className="text-xs text-[#E5A4A4]">
-              {errors.organization[0]}
-            </p>
-          )}
-        </label>
-        <label className="space-y-2 text-sm text-slate">
-          Role
-          <input
-            name="role"
-            aria-invalid={Boolean(errors.role?.length)}
-            className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
-          />
-          {errors.role?.[0] && (
-            <p className="text-xs text-[#E5A4A4]">{errors.role[0]}</p>
-          )}
-        </label>
-        <label className="space-y-2 text-sm text-slate">
-          Service of interest
-          <select
-            name="serviceSlug"
-            value={service}
-            onChange={(event) => setService(event.target.value)}
-            aria-invalid={Boolean(errors.serviceSlug?.length)}
-            className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
-          >
-            <option value="">Select a service</option>
-            {services.map((item) => (
-              <option key={item.slug} value={item.slug}>
-                {item.title}
-              </option>
-            ))}
-          </select>
-          {errors.serviceSlug?.[0] && (
-            <p className="text-xs text-[#E5A4A4]">{errors.serviceSlug[0]}</p>
-          )}
-        </label>
-        {showEngagement && (
-          <label className="space-y-2 text-sm text-slate">
-            Engagement type
-            <select
-              name="engagement"
-              aria-invalid={Boolean(errors.engagement?.length)}
-              className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
-            >
-              {engagementOptions.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-            {errors.engagement?.[0] && (
-              <p className="text-xs text-[#E5A4A4]">{errors.engagement[0]}</p>
-            )}
-          </label>
-        )}
-        {showTimeline && (
-          <label className="space-y-2 text-sm text-slate">
-            Timeline
-            <select
-              name="timeline"
-              aria-invalid={Boolean(errors.timeline?.length)}
-              className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
-            >
-              {timelineOptions.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-            {errors.timeline?.[0] && (
-              <p className="text-xs text-[#E5A4A4]">{errors.timeline[0]}</p>
-            )}
-          </label>
-        )}
       </div>
       <label className="space-y-2 text-sm text-slate">
-        Inquiry details
-        <textarea
-          name="message"
-          required
-          rows={5}
-          aria-invalid={Boolean(errors.message?.length)}
+        Short critical note (optional, 140 chars)
+        <input
+          name="note"
+          maxLength={140}
+          aria-invalid={Boolean(errors.note?.length)}
           className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
-          placeholder="Share context, objectives, constraints, and any urgency."
+          placeholder="Key constraint or urgency, if any."
         />
-        {errors.message?.[0] && (
-          <p className="text-xs text-[#E5A4A4]">{errors.message[0]}</p>
+        {errors.note?.[0] && (
+          <p className="text-xs text-[#E5A4A4]">{errors.note[0]}</p>
         )}
       </label>
       <label className="hidden" aria-hidden="true">
@@ -233,22 +193,25 @@ export function InquiryForm({
       {errors.consent?.[0] && (
         <p className="text-xs text-[#E5A4A4]">{errors.consent[0]}</p>
       )}
+      <p className="text-xs text-muted">
+        You will receive a fixed-price scoping proposal before any work starts.
+      </p>
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <p className="text-xs text-muted">
-          This form is for secure inquiries only. We do not promise response
-          times.
+          This scoping step is required before any engagement. We respond within
+          2 business days.
         </p>
         <button
           type="submit"
           disabled={status === "submitting"}
           className="btn-animate btn-primary rounded-full px-6 py-2 text-xs uppercase tracking-[0.2em]"
         >
-          {status === "submitting" ? "Submitting" : "Send inquiry"}
+          {status === "submitting" ? "Submitting" : "Request scope"}
         </button>
       </div>
       {status === "error" && (
         <div aria-live="polite" className="text-xs text-[#E5A4A4]">
-          We could not submit the inquiry. Please review the form and try again.
+          We could not submit the request. Please review the form and try again.
         </div>
       )}
     </form>

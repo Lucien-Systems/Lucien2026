@@ -2,6 +2,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { buildPageMetadata, breadcrumbSchema, webPageSchema } from "@/lib/seo";
 import { MotionIn } from "@/components/MotionIn";
+import { LegalCta } from "@/components/LegalCta";
 
 export const metadata = buildPageMetadata({
   title: "Security Disclosure",
@@ -85,6 +86,7 @@ export default function SecurityDisclosurePage() {
             </div>
           ))}
         </MotionIn>
+        <LegalCta />
       </section>
     </>
   );

@@ -2,28 +2,39 @@ import Link from "next/link";
 import { InquiryForm } from "@/components/InquiryForm";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
-import { buildPageMetadata, breadcrumbSchema } from "@/lib/seo";
+import { buildPageMetadata, breadcrumbSchema, webPageSchema } from "@/lib/seo";
 import { MotionIn } from "@/components/MotionIn";
 
 export const metadata = buildPageMetadata({
   title: "Contact",
   description:
-    "Open a secure inquiry with Lucien to discuss mission-critical system needs.",
+    "Submit a scoped engagement request with Lucien for mission-critical systems.",
   path: "/contact",
-  keywords: ["secure inquiry", "contact", "Lucien"],
+  keywords: ["request scope", "contact", "Lucien"],
 });
 
-export default function ContactPage({
+export default async function ContactPage({
   searchParams,
 }: {
-  searchParams: { service?: string | string[]; purchaseType?: string | string[] };
+  searchParams:
+    | {
+        service?: string | string[];
+        mode?: string | string[];
+      }
+    | Promise<{
+        service?: string | string[];
+        mode?: string | string[];
+      }>;
 }) {
-  const serviceParam = Array.isArray(searchParams.service)
-    ? searchParams.service[0]
-    : searchParams.service;
-  const purchaseTypeParam = Array.isArray(searchParams.purchaseType)
-    ? searchParams.purchaseType[0]
-    : searchParams.purchaseType;
+  const resolvedSearchParams = await Promise.resolve(searchParams);
+  const allowedModes = new Set(["remote", "hybrid", "on-site"]);
+  const serviceParam = Array.isArray(resolvedSearchParams.service)
+    ? resolvedSearchParams.service[0]
+    : resolvedSearchParams.service;
+  const modeParam = Array.isArray(resolvedSearchParams.mode)
+    ? resolvedSearchParams.mode[0]
+    : resolvedSearchParams.mode;
+  const modeValue = modeParam && allowedModes.has(modeParam) ? modeParam : "remote";
 
   return (
     <>
@@ -36,6 +47,10 @@ export default function ContactPage({
           ])
         }
       />
+      <JsonLd
+        id="contact-webpage"
+        data={webPageSchema({ name: "Contact", path: "/contact" })}
+      />
       <section className="mx-auto w-full max-w-5xl px-6 pb-16 pt-12">
         <MotionIn className="space-y-8">
           <Breadcrumbs
@@ -46,14 +61,14 @@ export default function ContactPage({
           />
           <div className="space-y-4">
             <p className="text-xs uppercase tracking-[0.3em] text-slate">
-              Secure inquiry
+              Request scope
             </p>
             <h1 className="text-3xl font-semibold text-ash">
-              Start a scoped conversation
+              Start a scoped engagement request
             </h1>
             <p className="text-sm text-muted">
-              Provide the context, objectives, and constraints of your
-              engagement. We will review and respond through secure channels.
+              Share the operational problem and timeframe. We review for fit
+              and respond through secure channels.
             </p>
           </div>
         </MotionIn>
@@ -87,7 +102,8 @@ export default function ContactPage({
         <MotionIn className="mt-10">
           <InquiryForm
             initialService={serviceParam ?? ""}
-            purchaseType={purchaseTypeParam ?? "quote"}
+            initialMode={modeValue}
+            redirectTo="/request-scope/confirm"
           />
         </MotionIn>
       </section>

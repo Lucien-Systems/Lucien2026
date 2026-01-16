@@ -2,9 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { LogIn } from "lucide-react";
 import { brand } from "@/lib/brand";
+import { LoginForm } from "@/components/LoginForm";
 
 const navItems = [
   { href: "/marketplace", label: "Marketplace" },
@@ -16,15 +19,62 @@ const navItems = [
   { href: "/contact", label: "Contact" },
 ];
 
-export function Header() {
+type HeaderProps = {
+  devLoginEmails?: string[];
+};
+
+export function Header({ devLoginEmails = [] }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
   const prefersReducedMotion = useReducedMotion();
   const [hidden, setHidden] = useState(false);
+  const pathname = usePathname();
+  const isPortal = pathname?.startsWith("/portal") || pathname === "/login";
   const lastScrollY = useRef(0);
   const ticking = useRef(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const loginRef = useRef<HTMLDivElement | null>(null);
+  const lastPathRef = useRef(pathname);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const closeMenu = useCallback(() => {
+    if (!menuOpen && !isClosing) return;
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+    }
+    setIsClosing(true);
+    setMenuOpen(false);
+    closeTimerRef.current = setTimeout(() => {
+      setIsClosing(false);
+    }, 250);
+  }, [isClosing, menuOpen]);
+
+  const openMenu = useCallback(() => {
+    if (menuOpen) return;
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setIsClosing(false);
+    setMenuOpen(true);
+    setLoginOpen(false);
+  }, [menuOpen]);
+
+  const closeLogin = useCallback(() => {
+    setLoginOpen(false);
+  }, []);
+
+  const openLogin = useCallback(() => {
+    closeMenu();
+    setHidden(false);
+    setLoginOpen(true);
+  }, [closeMenu]);
+
+  const showMenu = menuOpen || isClosing;
 
   useEffect(() => {
+    if (isPortal) return;
     if (prefersReducedMotion) return;
 
     const onScroll = () => {
@@ -50,15 +100,24 @@ export function Header() {
 
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [hidden, prefersReducedMotion]);
+  }, [hidden, prefersReducedMotion, isPortal]);
 
   useEffect(() => {
-    if (!menuOpen) {
-      document.body.style.overflow = "";
+    if (isPortal) return;
+    if (menuOpen || loginOpen) {
+      document.body.style.overflow = "hidden";
       return;
     }
+    document.body.style.overflow = "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen, loginOpen, isPortal]);
 
-    document.body.style.overflow = "hidden";
+  useEffect(() => {
+    if (isPortal) return;
+    if (!menuOpen) return;
+
     const focusable = menuRef.current?.querySelectorAll<HTMLElement>(
       "a, button, [tabindex]:not([tabindex='-1'])",
     );
@@ -67,7 +126,7 @@ export function Header() {
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setMenuOpen(false);
+        closeMenu();
         return;
       }
       if (event.key === "Tab" && focusable && focusable.length > 0) {
@@ -85,21 +144,97 @@ export function Header() {
     first?.focus();
 
     return () => {
-      document.body.style.overflow = "";
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [menuOpen]);
+  }, [menuOpen, closeMenu, isPortal]);
+
+  useEffect(() => {
+    if (isPortal) return;
+    if (!loginOpen) return;
+
+    const focusable = loginRef.current?.querySelectorAll<HTMLElement>(
+      "a, button, input, textarea, [tabindex]:not([tabindex='-1'])",
+    );
+    const first = focusable?.[0];
+    const last = focusable?.[focusable.length - 1];
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        closeLogin();
+        return;
+      }
+      if (event.key === "Tab" && focusable && focusable.length > 0) {
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    first?.focus();
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [loginOpen, closeLogin, isPortal]);
+
+  useEffect(() => {
+    if (isPortal) return;
+    if (process.env.NODE_ENV !== "production") {
+      console.info("NavState", {
+        pathname,
+        menuOpen,
+        isClosing,
+        loginOpen,
+        bodyOverflow: document.body.style.overflow || "auto",
+      });
+    }
+  }, [pathname, menuOpen, isClosing, loginOpen, isPortal]);
+
+  useEffect(() => {
+    if (isPortal) return;
+    if (lastPathRef.current === pathname) return;
+    lastPathRef.current = pathname;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    closeMenu();
+    setLoginOpen(false);
+    setHidden(false);
+  }, [pathname, closeMenu, isPortal]);
+
+  useEffect(() => {
+    if (isPortal) return;
+    if (process.env.NODE_ENV !== "production") {
+      console.info("MenuOverlay", { mounted: showMenu });
+    }
+  }, [showMenu, isPortal]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleNavClick = () => {
-    setMenuOpen(false);
+    closeMenu();
+    setLoginOpen(false);
     setHidden(false);
   };
+
+  if (isPortal) {
+    return null;
+  }
 
   return (
     <header
       className={`fixed left-0 right-0 top-0 z-40 border-b border-line/70 bg-ink/95 backdrop-blur ${
         prefersReducedMotion ? "" : "transition-transform duration-200"
-      } ${hidden && !menuOpen ? "-translate-y-full" : "translate-y-0"}`}
+      } ${hidden && !menuOpen ? "-translate-y-full" : ""}`}
     >
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5">
         <Link
@@ -130,13 +265,21 @@ export function Header() {
             </Link>
           ))}
         </nav>
-        <div className="hidden items-center gap-4 md:flex">
+        <div className="hidden items-center gap-3 md:flex">
+          <button
+            type="button"
+            onClick={openLogin}
+            aria-label="Open portal login"
+            className="btn-animate btn-secondary inline-flex items-center justify-center rounded-full p-2"
+          >
+            <LogIn className="h-4 w-4" aria-hidden="true" />
+          </button>
           <Link
-            href="/contact"
+            href="/request-scope"
             className="btn-animate btn-secondary rounded-full px-4 py-2 text-xs uppercase tracking-[0.2em]"
             onClick={handleNavClick}
           >
-            Secure Inquiry
+            Request scope
           </Link>
         </div>
         <button
@@ -144,7 +287,7 @@ export function Header() {
           aria-label="Open menu"
           aria-expanded={menuOpen}
           aria-controls="mobile-menu"
-          onClick={() => setMenuOpen((prev) => !prev)}
+          onClick={() => (menuOpen ? closeMenu() : openMenu())}
           className="btn-animate btn-secondary flex items-center gap-2 rounded-full px-4 py-2 text-xs uppercase tracking-[0.2em] md:hidden"
         >
           Menu
@@ -155,26 +298,32 @@ export function Header() {
         </button>
       </div>
       <AnimatePresence>
-        {menuOpen && (
+        {showMenu && (
           <motion.div
-            className="fixed inset-0 z-50 bg-ink/70 backdrop-blur-sm md:hidden"
+            data-overlay="mobile-menu-backdrop"
+            className={`fixed inset-0 z-50 bg-ink/90 backdrop-blur-sm md:hidden ${
+              menuOpen && !isClosing ? "pointer-events-auto" : "pointer-events-none"
+            }`}
             initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
-            animate={{ opacity: 1 }}
+            animate={{ opacity: menuOpen ? 1 : 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            onClick={() => setMenuOpen(false)}
+            onClick={closeMenu}
           >
             <motion.div
               id="mobile-menu"
+              data-menu-panel="mobile-menu-panel"
               role="dialog"
               aria-modal="true"
               aria-label="Mobile navigation"
-              className="ml-auto flex h-full w-[80%] max-w-xs flex-col gap-6 border-l border-line bg-ink px-6 py-8"
+              className={`ml-auto flex h-full w-[80%] max-w-xs flex-col gap-6 border-l border-line bg-ink px-6 py-8 ${
+                menuOpen && !isClosing ? "pointer-events-auto" : "pointer-events-none"
+              }`}
               initial={
                 prefersReducedMotion ? { x: 0 } : { x: "100%", opacity: 0.8 }
               }
-              animate={{ x: 0, opacity: 1 }}
-              exit={prefersReducedMotion ? { x: 0 } : { x: "100%" }}
+              animate={{ x: menuOpen ? 0 : "100%", opacity: menuOpen ? 1 : 0.8 }}
+              exit={prefersReducedMotion ? { x: 0 } : { x: "100%", opacity: 0 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
               onClick={(event) => event.stopPropagation()}
               ref={menuRef}
@@ -186,7 +335,7 @@ export function Header() {
                 <button
                   type="button"
                   className="text-xs uppercase tracking-[0.2em] text-slate"
-                  onClick={() => setMenuOpen(false)}
+                  onClick={closeMenu}
                 >
                   Close
                 </button>
@@ -204,17 +353,76 @@ export function Header() {
                 ))}
               </nav>
               <div className="mt-auto space-y-4">
+                <button
+                  type="button"
+                  onClick={openLogin}
+                  className="btn-animate btn-secondary inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-xs uppercase tracking-[0.2em]"
+                >
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                  Portal login
+                </button>
                 <Link
-                  href="/contact"
+                  href="/request-scope"
                   className="btn-animate btn-secondary inline-flex w-full justify-center rounded-full px-4 py-3 text-xs uppercase tracking-[0.2em]"
                   onClick={handleNavClick}
                 >
-                  Secure Inquiry
+                  Request scope
                 </Link>
                 <p className="text-xs text-muted">
                   Confidentiality-first engagement, structured for enterprise
                   delivery.
                 </p>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {loginOpen && (
+          <motion.div
+            className={`fixed inset-0 z-[60] flex min-h-[100dvh] items-center justify-center overflow-y-auto bg-ink/90 px-4 py-12 backdrop-blur-sm ${
+              loginOpen ? "pointer-events-auto" : "pointer-events-none"
+            }`}
+            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
+            animate={{ opacity: loginOpen ? 1 : 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={closeLogin}
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Portal login"
+              className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-ink p-6"
+              initial={
+                prefersReducedMotion
+                  ? { y: 0, opacity: 1 }
+                  : { y: 12, opacity: 0.9 }
+              }
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 12, opacity: 0 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              onClick={(event) => event.stopPropagation()}
+              ref={loginRef}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs uppercase tracking-[0.2em] text-slate">
+                  Portal login
+                </span>
+                <button
+                  type="button"
+                  className="text-xs uppercase tracking-[0.2em] text-slate"
+                  onClick={closeLogin}
+                >
+                  Close
+                </button>
+              </div>
+              <div className="mt-4">
+                <LoginForm
+                  callbackUrl="/portal"
+                  devLoginEmails={devLoginEmails}
+                  headingTag="h2"
+                />
               </div>
             </motion.div>
           </motion.div>

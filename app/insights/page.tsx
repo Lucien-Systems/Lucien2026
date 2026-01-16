@@ -2,7 +2,7 @@ import Link from "next/link";
 import { insights } from "@/content/insights";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
-import { buildPageMetadata, breadcrumbSchema } from "@/lib/seo";
+import { buildPageMetadata, breadcrumbSchema, webPageSchema } from "@/lib/seo";
 import { MotionIn } from "@/components/MotionIn";
 
 export const metadata = buildPageMetadata({
@@ -24,6 +24,10 @@ export default function InsightsPage() {
             { name: "Insights", path: "/insights" },
           ])
         }
+      />
+      <JsonLd
+        id="insights-webpage"
+        data={webPageSchema({ name: "Insights", path: "/insights" })}
       />
       <section className="mx-auto w-full max-w-5xl px-6 pb-16 pt-12">
         <MotionIn className="space-y-8">
@@ -124,10 +128,10 @@ export default function InsightsPage() {
             </p>
           </div>
           <Link
-            href="/contact"
+            href="/request-scope"
             className="btn-animate btn-secondary rounded-full px-6 py-2 text-xs uppercase tracking-[0.2em]"
           >
-            Secure inquiry
+            Request scope
           </Link>
         </MotionIn>
       </section>

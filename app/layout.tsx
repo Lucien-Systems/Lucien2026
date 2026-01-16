@@ -3,7 +3,9 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { MainContent } from "@/components/MainContent";
 import { brand } from "@/lib/brand";
+import { getDevLoginEmails } from "@/lib/auth-helpers";
 import { metadataBase } from "@/lib/seo";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -61,6 +63,8 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const devLoginEmails = getDevLoginEmails();
+
   return (
     <html lang="en" className={jakarta.variable}>
       <head>
@@ -87,10 +91,8 @@ export default function RootLayout({
         >
           Skip to content
         </a>
-        <Header />
-        <main id="content" className="min-h-[70vh] pt-24">
-          {children}
-        </main>
+        <Header devLoginEmails={devLoginEmails} />
+        <MainContent>{children}</MainContent>
         <Footer />
         {process.env.VERCEL === "1" ? <Analytics /> : null}
         {process.env.VERCEL === "1" ? <SpeedInsights /> : null}

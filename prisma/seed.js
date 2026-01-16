@@ -1,108 +1,101 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { PrismaClient } = require("@prisma/client");
+const { createHash } = require("crypto");
+const { promises: fs } = require("fs");
+const path = require("path");
 
 const prisma = new PrismaClient();
 
 const services = [
   {
-    slug: "mission-assurance-architecture",
-    sku: "LUC-MAA-001",
-    title: "Mission Assurance Architecture",
-    pricingModel: "from",
-    priceFrom: 85000,
-    currency: "USD",
-    depositAmountCents: 250000,
-    deliveryWindow: "6-12 weeks",
-  },
-  {
-    slug: "critical-infrastructure-ai-ops",
-    sku: "LUC-CIA-002",
-    title: "Critical Infrastructure AI Operations",
-    pricingModel: "from",
-    priceFrom: 140000,
-    currency: "USD",
-    depositAmountCents: 300000,
-    deliveryWindow: "12-20 weeks",
-  },
-  {
-    slug: "industrial-ai-readiness",
-    sku: "LUC-IAR-003",
-    title: "Industrial AI Readiness Audit",
-    pricingModel: "fixed",
-    priceFrom: 32000,
-    currency: "USD",
-    depositAmountCents: 250000,
-    deliveryWindow: "2-4 weeks",
-  },
-  {
-    slug: "secure-data-fusion",
-    sku: "LUC-SDF-004",
-    title: "Secure Data Fusion",
-    pricingModel: "quote",
-    priceFrom: null,
-    currency: "USD",
-    depositAmountCents: null,
-    deliveryWindow: "6-12 weeks",
-  },
-  {
-    slug: "ot-security-baseline",
-    sku: "LUC-OTB-005",
-    title: "OT Security Baseline",
-    pricingModel: "fixed",
+    slug: "system-architecture-assessment",
+    sku: "LUC-SEA-001",
+    title: "System & Architecture Assessment",
+    pricingModel: "scope",
     priceFrom: 28000,
-    currency: "USD",
-    depositAmountCents: 250000,
-    deliveryWindow: "2-4 weeks",
-  },
-  {
-    slug: "logistics-command-optimization",
-    sku: "LUC-LCO-006",
-    title: "Logistics Command Optimization",
-    pricingModel: "quote",
-    priceFrom: null,
-    currency: "USD",
+    currency: "EUR",
     depositAmountCents: null,
-    deliveryWindow: "12-20 weeks",
+    deliveryWindow: "2-3 weeks",
   },
   {
-    slug: "resilient-platform-build",
-    sku: "LUC-RPB-007",
-    title: "Resilient Platform Build",
-    pricingModel: "quote",
-    priceFrom: null,
-    currency: "USD",
+    slug: "target-architecture-roadmap",
+    sku: "LUC-TAR-002",
+    title: "Target Architecture & Transformation Roadmap",
+    pricingModel: "scope",
+    priceFrom: 65000,
+    currency: "EUR",
     depositAmountCents: null,
-    deliveryWindow: "12-20 weeks",
+    deliveryWindow: "6-12 weeks",
   },
   {
-    slug: "zero-trust-implementation",
-    sku: "LUC-ZTI-008",
-    title: "Zero Trust Implementation",
-    pricingModel: "from",
-    priceFrom: 95000,
-    currency: "USD",
-    depositAmountCents: 250000,
+    slug: "project-takeover-stabilization",
+    sku: "LUC-PTS-003",
+    title: "Project Takeover & Stabilization",
+    pricingModel: "scope",
+    priceFrom: 45000,
+    currency: "EUR",
+    depositAmountCents: null,
+    deliveryWindow: "3-6 weeks",
+  },
+  {
+    slug: "tailored-software-mvp",
+    sku: "LUC-TSM-004",
+    title: "Tailored Software MVP (Internal Systems)",
+    pricingModel: "scope",
+    priceFrom: 140000,
+    currency: "EUR",
+    depositAmountCents: null,
+    deliveryWindow: "12-24 weeks",
+  },
+  {
+    slug: "data-ai-decision-support-pilot",
+    sku: "LUC-DSP-005",
+    title: "Data & AI Decision Support Pilot",
+    pricingModel: "scope",
+    priceFrom: 80000,
+    currency: "EUR",
+    depositAmountCents: null,
+    deliveryWindow: "8-14 weeks",
+  },
+  {
+    slug: "production-supply-chain-optimization",
+    sku: "LUC-PSO-006",
+    title: "Production & Supply Chain Optimization",
+    pricingModel: "scope",
+    priceFrom: 55000,
+    currency: "EUR",
+    depositAmountCents: null,
+    deliveryWindow: "6-10 weeks",
+  },
+  {
+    slug: "secure-real-time-data-architecture",
+    sku: "LUC-SRD-007",
+    title: "Secure Real-Time Data Architecture",
+    pricingModel: "scope",
+    priceFrom: 80000,
+    currency: "EUR",
+    depositAmountCents: null,
     deliveryWindow: "6-12 weeks",
   },
   {
-    slug: "autonomy-risk-review",
-    sku: "LUC-ARR-009",
-    title: "Autonomy Risk Review",
-    pricingModel: "fixed",
-    priceFrom: 30000,
-    currency: "USD",
-    depositAmountCents: 250000,
-    deliveryWindow: "2-4 weeks",
+    slug: "technical-leadership-retainer",
+    sku: "LUC-TLR-008",
+    title: "Ongoing Technical Leadership & Assurance",
+    pricingModel: "scope",
+    priceFrom: 9000,
+    currency: "EUR",
+    depositAmountCents: null,
+    deliveryWindow: "ongoing",
   },
   {
-    slug: "public-sector-modernization",
-    sku: "LUC-PSM-010",
-    title: "Public Sector Modernization",
-    pricingModel: "quote",
-    priceFrom: null,
-    currency: "USD",
+    slug: "procurement-ready-technology-review",
+    sku: "LUC-PTR-009",
+    title: "Procurement-Ready Technology Review",
+    pricingModel: "scope",
+    priceFrom: 35000,
+    currency: "EUR",
     depositAmountCents: null,
-    deliveryWindow: "6-12 weeks",
+    deliveryWindow: "2-4 weeks",
   },
 ];
 
@@ -113,6 +106,101 @@ async function main() {
       update: service,
       create: service,
     });
+  }
+
+  const internalOrg = await prisma.org.upsert({
+    where: { name: "Lucien Internal" },
+    update: { domain: "lucien.ai" },
+    create: {
+      name: "Lucien Internal",
+      domain: "lucien.ai",
+    },
+  });
+
+  const clientOrg = await prisma.org.upsert({
+    where: { name: "Civic Systems" },
+    update: { domain: "civic.example" },
+    create: {
+      name: "Civic Systems",
+      domain: "civic.example",
+    },
+  });
+
+  const adminEmail = (process.env.ADMIN_EMAIL || "admin@lucien.ai").toLowerCase();
+
+  const adminUser = await prisma.user.upsert({
+    where: { email: adminEmail },
+    update: { role: "lucien_admin", orgId: internalOrg.id },
+    create: {
+      email: adminEmail,
+      name: "Lucien Admin",
+      role: "lucien_admin",
+      orgId: internalOrg.id,
+      lastLoginAt: new Date(),
+    },
+  });
+
+  if (process.env.NODE_ENV !== "production") {
+    await prisma.user.upsert({
+      where: { email: "ops@lucien.ai" },
+      update: { role: "lucien_operator", orgId: internalOrg.id },
+      create: {
+        email: "ops@lucien.ai",
+        name: "Lucien Operator",
+        role: "lucien_operator",
+        orgId: internalOrg.id,
+        lastLoginAt: new Date(),
+      },
+    });
+
+    await prisma.user.upsert({
+      where: { email: "admin@civic.example" },
+      update: { role: "org_admin", orgId: clientOrg.id },
+      create: {
+        email: "admin@civic.example",
+        name: "Client Admin",
+        role: "org_admin",
+        orgId: clientOrg.id,
+        lastLoginAt: new Date(),
+      },
+    });
+
+    const clientUser = await prisma.user.upsert({
+      where: { email: "user@civic.example" },
+      update: { role: "org_user", orgId: clientOrg.id },
+      create: {
+        email: "user@civic.example",
+        name: "Client User",
+        role: "org_user",
+        orgId: clientOrg.id,
+        lastLoginAt: new Date(),
+      },
+    });
+
+    const existingNotification = await prisma.notification.findFirst({
+      where: { recipientUserId: clientUser.id },
+    });
+
+    if (!existingNotification) {
+      await prisma.notification.createMany({
+        data: [
+          {
+            orgId: clientOrg.id,
+            recipientUserId: clientUser.id,
+            type: "scope_sent",
+            title: "Scope proposal sent",
+            body: "A scope proposal is ready for your review.",
+          },
+          {
+            orgId: internalOrg.id,
+            recipientUserId: adminUser.id,
+            type: "inquiry_new",
+            title: "New scope request",
+            body: "A new inquiry arrived from Civic Systems.",
+          },
+        ],
+      });
+    }
   }
 
   const customerA = await prisma.customer.upsert({
@@ -137,34 +225,44 @@ async function main() {
     },
   });
 
-  const serviceAudit = await prisma.service.findUnique({
-    where: { slug: "industrial-ai-readiness" },
+  const serviceAssessment = await prisma.service.findUnique({
+    where: { slug: "system-architecture-assessment" },
   });
-  const serviceZeroTrust = await prisma.service.findUnique({
-    where: { slug: "zero-trust-implementation" },
+  const serviceRoadmap = await prisma.service.findUnique({
+    where: { slug: "target-architecture-roadmap" },
   });
 
-  if (serviceAudit && serviceZeroTrust) {
+  if (serviceAssessment && serviceRoadmap) {
     const orderOne = await prisma.order.create({
       data: {
-        serviceId: serviceAudit.id,
+        serviceId: serviceAssessment.id,
         customerId: customerA.id,
         status: "paid",
         purchaseType: "deposit",
         amountCents: 250000,
-        currency: "USD",
+        currency: "EUR",
         stripeSessionId: "seed_session_paid",
         stripePaymentIntentId: "seed_intent_paid",
       },
     });
 
-    await prisma.payment.create({
-      data: {
+    await prisma.payment.upsert({
+      where: { stripeEventId: "seed_event_paid" },
+      update: {
         orderId: orderOne.id,
         status: "paid",
         provider: "stripe",
         amountCents: 250000,
-        currency: "USD",
+        currency: "EUR",
+        stripeSessionId: "seed_session_paid",
+        stripePaymentIntentId: "seed_intent_paid",
+      },
+      create: {
+        orderId: orderOne.id,
+        status: "paid",
+        provider: "stripe",
+        amountCents: 250000,
+        currency: "EUR",
         stripeSessionId: "seed_session_paid",
         stripePaymentIntentId: "seed_intent_paid",
         stripeEventId: "seed_event_paid",
@@ -173,23 +271,32 @@ async function main() {
 
     const orderTwo = await prisma.order.create({
       data: {
-        serviceId: serviceZeroTrust.id,
+        serviceId: serviceRoadmap.id,
         customerId: customerB.id,
         status: "pending",
         purchaseType: "deposit",
         amountCents: 250000,
-        currency: "USD",
+        currency: "EUR",
         stripeSessionId: "seed_session_pending",
       },
     });
 
-    await prisma.payment.create({
-      data: {
+    await prisma.payment.upsert({
+      where: { stripeEventId: "seed_event_pending" },
+      update: {
         orderId: orderTwo.id,
         status: "pending",
         provider: "stripe",
         amountCents: 250000,
-        currency: "USD",
+        currency: "EUR",
+        stripeSessionId: "seed_session_pending",
+      },
+      create: {
+        orderId: orderTwo.id,
+        status: "pending",
+        provider: "stripe",
+        amountCents: 250000,
+        currency: "EUR",
         stripeSessionId: "seed_session_pending",
         stripeEventId: "seed_event_pending",
       },
@@ -197,50 +304,212 @@ async function main() {
 
     await prisma.order.create({
       data: {
-        serviceId: serviceAudit.id,
+        serviceId: serviceAssessment.id,
         customerId: customerA.id,
         status: "failed",
         purchaseType: "deposit",
         amountCents: 250000,
-        currency: "USD",
+        currency: "EUR",
         stripeSessionId: "seed_session_failed",
-      },
-    });
-
-    await prisma.order.create({
-      data: {
-        serviceId: serviceZeroTrust.id,
-        customerId: customerB.id,
-        status: "paid",
-        purchaseType: "deposit",
-        amountCents: 300000,
-        currency: "USD",
-        stripeSessionId: "seed_session_paid2",
-        stripePaymentIntentId: "seed_intent_paid2",
       },
     });
   }
 
+  const emailHashA = createHash("sha256")
+    .update("alex@example.com")
+    .digest("hex");
+  const emailHashB = createHash("sha256")
+    .update("morgan@example.com")
+    .digest("hex");
+
   await prisma.inquiry.createMany({
     data: [
       {
-        customerId: customerA.id,
-        message: "Seeking a readiness audit for industrial AI deployment.",
-        status: "received",
-        purchaseType: "quote",
+        orgId: clientOrg.id,
+        organization: "Civic Systems",
+        role: "Program Lead",
+        contactEmail: "morgan@example.com",
+        emailHash: emailHashB,
+        serviceSlug: "target-architecture-roadmap",
+        timeframe: "1-3 months",
+        note: "Roadmap needed ahead of procurement cycle.",
+        mode: "remote",
+        status: "new",
         consent: true,
-        engagement: "Audit",
       },
       {
-        customerId: customerB.id,
-        message: "Looking for zero trust rollout guidance for public systems.",
-        status: "received",
-        purchaseType: "quote",
+        orgId: internalOrg.id,
+        organization: "Lucien Internal",
+        role: "Delivery Lead",
+        contactEmail: "ops@lucien.ai",
+        emailHash: emailHashA,
+        serviceSlug: "system-architecture-assessment",
+        timeframe: "Immediate",
+        note: "Internal assessment for demo data.",
+        mode: "hybrid",
+        status: "triaged",
         consent: true,
-        engagement: "Architecture",
       },
     ],
   });
+
+  const existingEngagement = await prisma.engagement.findFirst({
+    where: {
+      orgId: clientOrg.id,
+      title: "System & Architecture Assessment",
+    },
+  });
+
+  const engagement =
+    existingEngagement ??
+    (await prisma.engagement.create({
+      data: {
+        orgId: clientOrg.id,
+        title: "System & Architecture Assessment",
+        serviceSlug: "system-architecture-assessment",
+        stage: "delivery",
+        status: "on_track",
+      },
+    }));
+
+  if (process.env.NODE_ENV !== "production") {
+    const existingMilestones = await prisma.milestone.findMany({
+      where: { engagementId: engagement.id },
+    });
+    if (existingMilestones.length === 0) {
+      await prisma.milestone.createMany({
+        data: [
+          {
+            orgId: clientOrg.id,
+            engagementId: engagement.id,
+            title: "Scope pack review",
+            dueDate: new Date(),
+            status: "in_progress",
+            order: 0,
+          },
+          {
+            orgId: clientOrg.id,
+            engagementId: engagement.id,
+            title: "Delivery readiness gate",
+            dueDate: new Date(),
+            status: "planned",
+            order: 1,
+          },
+        ],
+      });
+    }
+
+    const existingDeliverables = await prisma.deliverable.findMany({
+      where: { engagementId: engagement.id },
+    });
+    if (existingDeliverables.length === 0) {
+      await prisma.deliverable.createMany({
+        data: [
+          {
+            orgId: clientOrg.id,
+            engagementId: engagement.id,
+            title: "Architecture baseline brief",
+            status: "review",
+          },
+          {
+            orgId: clientOrg.id,
+            engagementId: engagement.id,
+            title: "Risk and dependency register",
+            status: "draft",
+          },
+        ],
+      });
+    }
+
+    const samplePath = path.join(
+      process.cwd(),
+      ".local-storage",
+      clientOrg.id,
+      "sample-deliverable.txt",
+    );
+    await fs.mkdir(path.dirname(samplePath), { recursive: true });
+    const sampleContent = Buffer.from(
+      "Sample deliverable for portal testing.",
+      "utf8",
+    );
+    await fs.writeFile(samplePath, sampleContent);
+
+    const deliverableKey = `${clientOrg.id}/sample-deliverable.txt`;
+    const existingDeliverableDoc = await prisma.document.findFirst({
+      where: { storageKey: deliverableKey },
+    });
+    if (!existingDeliverableDoc) {
+      await prisma.document.create({
+        data: {
+          orgId: clientOrg.id,
+          engagementId: engagement.id,
+          category: "deliverable",
+          name: "Sample_Deliverable.txt",
+          mimeType: "text/plain",
+          size: sampleContent.length,
+          checksum: createHash("sha256").update(sampleContent).digest("hex"),
+          storageKey: deliverableKey,
+          uploadedByUserId: null,
+        },
+      });
+    }
+
+    const clientInputPath = path.join(
+      process.cwd(),
+      ".local-storage",
+      clientOrg.id,
+      "client-input.txt",
+    );
+    await fs.writeFile(clientInputPath, Buffer.from("Client input sample.", "utf8"));
+
+    const clientInputKey = `${clientOrg.id}/client-input.txt`;
+    const existingClientInput = await prisma.document.findFirst({
+      where: { storageKey: clientInputKey },
+    });
+    if (!existingClientInput) {
+      await prisma.document.create({
+        data: {
+          orgId: clientOrg.id,
+          engagementId: engagement.id,
+          category: "client_input",
+          name: "Client_Input.txt",
+          mimeType: "text/plain",
+          size: 21,
+          checksum: createHash("sha256").update("Client input sample.").digest("hex"),
+          storageKey: clientInputKey,
+          uploadedByUserId: null,
+        },
+      });
+    }
+
+    const scopeExisting = await prisma.scopeProposal.findFirst({
+      where: { orgId: clientOrg.id },
+    });
+    const inquiryForScope = await prisma.inquiry.findFirst({
+      where: { orgId: clientOrg.id },
+      orderBy: { createdAt: "desc" },
+    });
+
+    if (!scopeExisting) {
+      await prisma.scopeProposal.create({
+        data: {
+          orgId: clientOrg.id,
+          inquiryId: inquiryForScope?.id ?? null,
+          title: "Assessment scope proposal",
+          fixedPriceEUR: 12000,
+          scopeSummary:
+            "Paid scope to define constraints, acceptance criteria, and delivery options.",
+          deliverablesJson: [
+            "Scope narrative and acceptance criteria",
+            "Risk and dependency register",
+            "Delivery options with assumptions",
+          ],
+          status: "sent",
+          sentAt: new Date(),
+        },
+      });
+    }
+  }
 }
 
 main()

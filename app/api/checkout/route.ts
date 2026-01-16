@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { services, getPurchaseType } from "@/content/services";
+import { services } from "@/content/services";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { brand } from "@/lib/brand";
@@ -25,12 +25,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false }, { status: 404 });
     }
 
-    const purchaseType = getPurchaseType(service);
+    const purchaseType = service.purchaseType;
     if (purchaseType !== "deposit") {
       return NextResponse.json(
         {
           ok: true,
-          redirectUrl: `/contact?service=${service.slug}&purchaseType=quote`,
+          redirectUrl: `/request-scope?service=${service.slug}&mode=${service.defaultMode}`,
         },
         { status: 200 },
       );
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           ok: true,
-          redirectUrl: `/contact?service=${service.slug}&purchaseType=deposit&fallback=stripe`,
+          redirectUrl: `/request-scope?service=${service.slug}&mode=${service.defaultMode}&fallback=stripe`,
         },
         { status: 200 },
       );
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
       where: { slug: service.slug },
     });
 
-    const depositAmountCents = service.depositAmountCents ?? 250000;
+    const depositAmountCents = 250000;
 
     const order = await prisma.order.create({
       data: {
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
         status: "pending",
         purchaseType: "deposit",
         amountCents: depositAmountCents,
-        currency: service.currency,
+        currency: "EUR",
       },
     });
 
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
       line_items: [
         {
           price_data: {
-            currency: service.currency.toLowerCase(),
+            currency: "eur",
             product_data: {
               name: `${service.title} Deposit`,
             },

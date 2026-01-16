@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
-import { buildPageMetadata, breadcrumbSchema, itemListSchema } from "@/lib/seo";
+import {
+  buildPageMetadata,
+  breadcrumbSchema,
+  itemListSchema,
+  webPageSchema,
+} from "@/lib/seo";
 import { MotionIn } from "@/components/MotionIn";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { services } from "@/content/services";
@@ -9,7 +14,7 @@ import { MarketplaceClientLoader } from "@/components/MarketplaceClientLoader";
 export const metadata = buildPageMetadata({
   title: "Marketplace",
   description:
-    "Browse Lucien services by domain, engagement type, industry, and urgency.",
+    "Select a mission problem and move into a scoped Lucien engagement.",
   path: "/marketplace",
   keywords: [
     "mission-critical services",
@@ -29,6 +34,10 @@ export default function MarketplacePage() {
             { name: "Marketplace", path: "/marketplace" },
           ])
         }
+      />
+      <JsonLd
+        id="marketplace-webpage"
+        data={webPageSchema({ name: "Marketplace", path: "/marketplace" })}
       />
       <JsonLd
         id="marketplace-itemlist"
@@ -53,11 +62,15 @@ export default function MarketplacePage() {
               Marketplace
             </p>
             <h1 className="text-3xl font-semibold text-ash">
-              Services engineered for complex environments
+              Choose the mission problem you need to solve
             </h1>
             <p className="max-w-2xl text-sm text-muted">
-              Filter by domain, engagement type, and operational urgency to find
-              the right Lucien engagement.
+              Each engagement is built to validate fit, deliver concrete
+              artifacts, and move quickly into scope definition.
+              <span className="mt-2 block">
+                All engagements begin with a paid scoping step to define
+                boundaries, acceptance criteria, and delivery options.
+              </span>
             </p>
           </div>
           <MarketplaceClientLoader />
@@ -71,12 +84,11 @@ export default function MarketplacePage() {
                 Marketplace guidance
               </p>
               <h2 className="text-2xl font-semibold text-ash">
-                Choose the engagement that matches your operational posture
+                Shortlist the engagement that matches your constraints
               </h2>
               <p className="text-sm text-muted">
-                Filters map to delivery modes, domains, and urgency. If you need
-                help selecting the right path, open a secure inquiry and we will
-                triage with you.
+                Filters map to delivery modes, domains, and urgency. Each
+                engagement page confirms fit before you submit a scope request.
               </p>
             </div>
             <MotionIn
@@ -91,10 +103,10 @@ export default function MarketplacePage() {
                 most effective engagement sequence.
               </p>
               <Link
-                href="/contact"
+                href="/request-scope"
                 className="btn-animate btn-secondary mt-5 inline-flex rounded-full px-6 py-2 text-xs uppercase tracking-[0.2em]"
               >
-                Secure inquiry
+                Request scope
               </Link>
             </MotionIn>
           </MotionIn>

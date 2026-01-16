@@ -1,6 +1,12 @@
+import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
-import { buildPageMetadata, breadcrumbSchema, faqSchema } from "@/lib/seo";
+import {
+  buildPageMetadata,
+  breadcrumbSchema,
+  faqSchema,
+  webPageSchema,
+} from "@/lib/seo";
 import { MotionIn } from "@/components/MotionIn";
 
 export const metadata = buildPageMetadata({
@@ -35,6 +41,10 @@ export default function SecurityPage() {
             { name: "Security", path: "/security" },
           ])
         }
+      />
+      <JsonLd
+        id="security-webpage"
+        data={webPageSchema({ name: "Security", path: "/security" })}
       />
       <JsonLd id="security-faq" data={faqSchema(securityFaq)} />
       <section className="mx-auto w-full max-w-5xl px-6 pb-16 pt-12">
@@ -124,6 +134,23 @@ export default function SecurityPage() {
               </div>
             ))}
           </div>
+        </MotionIn>
+        <MotionIn className="card-animate mt-10 flex flex-col items-start justify-between gap-6 rounded-2xl border border-line/80 bg-soft p-6 md:flex-row md:items-center">
+          <div className="space-y-3">
+            <h2 className="text-xl font-semibold text-ash">
+              Start a secure inquiry
+            </h2>
+            <p className="text-sm text-muted">
+              Share your high-level context and we will guide next steps through
+              secure channels.
+            </p>
+          </div>
+            <Link
+              href="/request-scope"
+              className="btn-animate btn-secondary rounded-full px-6 py-2 text-xs uppercase tracking-[0.2em]"
+            >
+              Request scope
+            </Link>
         </MotionIn>
       </section>
     </>
