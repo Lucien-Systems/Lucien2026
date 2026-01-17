@@ -1,4 +1,25 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+const completeOnboardingIfNeeded = async (page: Page) => {
+  if (page.url().includes("/portal/onboarding")) {
+    await expect(
+      page.getByRole("heading", { level: 1, name: /confirm profile/i }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: /continue/i }).click();
+    const engagementSelect = page.getByRole("combobox", {
+      name: /primary engagement/i,
+    });
+    if (await engagementSelect.isVisible()) {
+      await engagementSelect.selectOption({ index: 0 });
+    }
+    await page.getByRole("button", { name: /continue/i }).click();
+    await page
+      .getByLabel(/portal contains confidential project data/i)
+      .check();
+    await page.getByRole("button", { name: /complete onboarding/i }).click();
+    await expect(page).toHaveURL(/\/portal/);
+  }
+};
 
 test("desktop navigation routes without reload", async ({ page }) => {
   await page.goto("/");
@@ -131,11 +152,24 @@ test("client views engagements list", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: "user@civic.example", exact: true }).click();
   await page.waitForURL(/\/portal/);
+  await completeOnboardingIfNeeded(page);
   await page.goto("/portal/engagements");
+  await completeOnboardingIfNeeded(page);
   await expect(
     page.getByRole("heading", { level: 1, name: /active engagements/i }),
   ).toBeVisible();
   await expect(
     page.locator('a[href^="/portal/engagements/"]').first(),
+  ).toBeVisible();
+});
+
+test("client onboarding flow completes once", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("button", { name: "user@civic.example", exact: true }).click();
+  await page.waitForURL(/\/portal/);
+  await completeOnboardingIfNeeded(page);
+  await page.goto("/portal");
+  await expect(
+    page.getByRole("heading", { level: 1, name: /client overview/i }),
   ).toBeVisible();
 });

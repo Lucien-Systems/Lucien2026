@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { Bell } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +18,7 @@ type PortalShellProps = {
   userEmail: string;
   userRole: string;
   unreadNotifications: number;
+  requiresOnboarding: boolean;
   children: React.ReactNode;
 };
 
@@ -27,11 +28,19 @@ export function PortalShell({
   userEmail,
   userRole,
   unreadNotifications,
+  requiresOnboarding,
   children,
 }: PortalShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const firstLinkRef = useRef<HTMLAnchorElement | null>(null);
+
+  useEffect(() => {
+    if (!requiresOnboarding) return;
+    if (pathname === "/portal/onboarding") return;
+    router.replace("/portal/onboarding");
+  }, [requiresOnboarding, pathname, router]);
 
   useEffect(() => {
     if (!menuOpen) return;

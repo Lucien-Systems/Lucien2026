@@ -69,6 +69,28 @@ enum ScopeStatus {
   rejected
 }
 
+enum ChangeImpact {
+  scope
+  schedule
+  cost
+  risk
+}
+
+enum ChangeSeverity {
+  low
+  med
+  high
+}
+
+enum ChangeStatus {
+  proposed
+  needs_info
+  approved
+  rejected
+  implemented
+  cancelled
+}
+
 model Org {
   id         String       @id @default(cuid())
   name       String       @unique
@@ -81,6 +103,8 @@ model Org {
   milestones Milestone[]
   deliverables Deliverable[]
   scopeProposals ScopeProposal[]
+  changeRequests ChangeRequest[]
+  invoices Invoice[]
   notifications Notification[]
   auditEvents AuditEvent[]
 }
@@ -94,6 +118,8 @@ model User {
   createdAt     DateTime   @default(now())
   lastLoginAt   DateTime?
   emailVerified DateTime?
+  onboardedAt   DateTime?
+  onboardingData Json?
 
   org        Org       @relation(fields: [orgId], references: [id])
   accounts   Account[]
@@ -103,6 +129,8 @@ model User {
   ownedEngagements Engagement[] @relation("EngagementOwner")
   approvedDeliverables Deliverable[] @relation("DeliverableApprover")
   scopeProposals ScopeProposal[] @relation("ScopeProposalAuthor")
+  createdChangeRequests ChangeRequest[] @relation("ChangeRequestCreator")
+  assignedChangeRequests ChangeRequest[] @relation("ChangeRequestAssignee")
   notifications Notification[]
 
   @@index([orgId])
@@ -221,6 +249,8 @@ model Engagement {
   startDate     DateTime?
   targetDate    DateTime?
   procurementRef String?
+  purchaseOrderRef String?
+  costCenter    String?
   ownerId       String?
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
@@ -233,6 +263,8 @@ model Engagement {
   milestones Milestone[]
   deliverables Deliverable[]
   scopeProposals ScopeProposal[]
+  changeRequests ChangeRequest[]
+  invoices Invoice[]
 
   @@index([orgId])
 }
@@ -278,6 +310,59 @@ model AuditEvent {
   user User? @relation(fields: [userId], references: [id])
 
   @@index([orgId, createdAt])
+}
+
+model ChangeRequest {
+  id               String         @id @default(cuid())
+  orgId            String
+  engagementId     String
+  createdByUserId  String
+  assignedToUserId String?
+  title            String
+  description      String
+  impact           ChangeImpact
+  severity         ChangeSeverity
+  status           ChangeStatus   @default(proposed)
+  requestedAt      DateTime       @default(now())
+  decidedAt        DateTime?
+  implementedAt    DateTime?
+  decisionNote     String?
+  costDeltaEUR     Int?
+  scheduleDeltaDays Int?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  org         Org        @relation(fields: [orgId], references: [id])
+  engagement  Engagement @relation(fields: [engagementId], references: [id])
+  createdBy   User       @relation("ChangeRequestCreator", fields: [createdByUserId], references: [id])
+  assignedTo  User?      @relation("ChangeRequestAssignee", fields: [assignedToUserId], references: [id])
+
+  @@index([orgId])
+  @@index([engagementId])
+  @@index([status])
+}
+
+model Invoice {
+  id              String        @id @default(cuid())
+  orgId           String
+  engagementId    String?
+  scopeProposalId String?
+  invoiceNumber   String?
+  issueDate       DateTime?
+  dueDate         DateTime?
+  paidAt          DateTime?
+  referencePO     String?
+  currency        String        @default("EUR")
+  amountEUR       Int?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  org           Org            @relation(fields: [orgId], references: [id])
+  engagement    Engagement?    @relation(fields: [engagementId], references: [id])
+  scopeProposal ScopeProposal? @relation(fields: [scopeProposalId], references: [id])
+
+  @@index([orgId])
+  @@index([engagementId])
 }
 
 model Milestone {
@@ -342,6 +427,7 @@ model ScopeProposal {
   inquiry    Inquiry?   @relation(fields: [inquiryId], references: [id])
   engagement Engagement? @relation(fields: [engagementId], references: [id])
   createdBy  User?      @relation("ScopeProposalAuthor", fields: [createdById], references: [id])
+  invoices   Invoice[]
 
   @@index([orgId])
   @@index([inquiryId])

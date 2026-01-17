@@ -36,8 +36,12 @@ export default async function PortalLayout({
   const navItems = [
     { href: "/portal", label: "Dashboard" },
     { href: "/portal/engagements", label: "Engagements" },
+    { href: "/portal/change-requests", label: "Change Requests" },
     { href: "/portal/scopes", label: "Scopes" },
     { href: "/portal/documents", label: "Documents" },
+    ...(user.role.startsWith("org_")
+      ? [{ href: "/portal/billing", label: "Billing" }]
+      : [{ href: "/portal/finance", label: "Finance" }]),
     { href: "/portal/notifications", label: "Notifications" },
   ];
 
@@ -54,6 +58,7 @@ export default async function PortalLayout({
       userEmail={user.email}
       userRole={user.role}
       unreadNotifications={unreadNotifications}
+      requiresOnboarding={user.role.startsWith("org_") && !user.onboardedAt}
     >
       {children}
     </PortalShell>

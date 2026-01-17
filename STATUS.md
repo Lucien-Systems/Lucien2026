@@ -24,6 +24,9 @@
 - Notifications: DB-first notifications on inquiry creation, scope events, document upload, deliverable approval; /portal/notifications list + mark read.
 - Seed/demo: internal + client orgs/users, inquiries, engagement, milestones, deliverables, documents, and scope proposal.
 - Tests: Playwright login flows for admin + client, inquiry conversion, and marketplace/detail navigation.
+- Change Requests: model + API + portal UI (list, detail, approvals, implemented status) with audit + notifications.
+- Billing metadata + invoices: engagement PO/cost-center fields, invoice model + API, client billing view, Lucien finance view.
+- Client onboarding: first-login redirect, 3-step onboarding flow, onboarding API + notification, dashboard next actions.
 
 ## Repro + Root Cause (Nav)
 - Baseline check: ran `npm run dev` and navigated via headless Playwright on desktop + mobile. URLs changed and H1s rendered for all target routes; no console errors detected.

@@ -47,6 +47,15 @@ const deliverableStatusLabels: Record<string, string> = {
   approved: "Approved",
 };
 
+const changeRequestStatusLabels: Record<string, string> = {
+  proposed: "Proposed",
+  needs_info: "Needs info",
+  approved: "Approved",
+  rejected: "Rejected",
+  implemented: "Implemented",
+  cancelled: "Cancelled",
+};
+
 const dateOrNull = (value?: string | null) => {
   if (!value) return null;
   const parsed = new Date(value);
@@ -80,6 +89,8 @@ export default async function EngagementDetailPage({
         orderBy: { createdAt: "asc" },
         include: { document: true },
       },
+      changeRequests: { orderBy: { createdAt: "desc" }, include: { createdBy: true } },
+      invoices: { orderBy: { createdAt: "desc" } },
     },
   });
 
@@ -89,6 +100,7 @@ export default async function EngagementDetailPage({
 
   const engagementId = engagement.id;
   const engagementOrgId = engagement.orgId;
+  const engagementTitle = engagement.title;
 
   const staffUsers = isStaff
     ? await prisma.user.findMany({
@@ -110,6 +122,8 @@ export default async function EngagementDetailPage({
       targetDate: z.string().optional().nullable(),
       ownerId: z.string().optional().nullable(),
       procurementRef: z.string().optional().nullable(),
+      purchaseOrderRef: z.string().optional().nullable(),
+      costCenter: z.string().optional().nullable(),
     });
 
     const parsed = schema.parse({
@@ -119,6 +133,8 @@ export default async function EngagementDetailPage({
       targetDate: formData.get("targetDate"),
       ownerId: formData.get("ownerId"),
       procurementRef: formData.get("procurementRef"),
+      purchaseOrderRef: formData.get("purchaseOrderRef"),
+      costCenter: formData.get("costCenter"),
     });
 
     await prisma.engagement.update({
@@ -130,6 +146,8 @@ export default async function EngagementDetailPage({
         targetDate: dateOrNull(parsed.targetDate) ?? null,
         ownerId: parsed.ownerId || null,
         procurementRef: parsed.procurementRef || null,
+        purchaseOrderRef: parsed.purchaseOrderRef || null,
+        costCenter: parsed.costCenter || null,
       },
     });
 
@@ -326,6 +344,241 @@ export default async function EngagementDetailPage({
     redirect(`/portal/engagements/${engagementId}`);
   }
 
+  async function createChangeRequest(formData: FormData) {
+    "use server";
+
+    const session = await requirePortalSession();
+    const isStaff =
+      session.user.role === "lucien_admin" ||
+      session.user.role === "lucien_operator";
+
+    const schema = z.object({
+      title: z.string().min(3),
+      description: z.string().min(10),
+      impact: z.enum(["scope", "schedule", "cost", "risk"]),
+      severity: z.enum(["low", "med", "high"]),
+    });
+
+    const parsed = schema.safeParse({
+      title: formData.get("title"),
+      description: formData.get("description"),
+      impact: formData.get("impact"),
+      severity: formData.get("severity"),
+    });
+
+    if (!parsed.success) {
+      return;
+    }
+
+    const changeRequest = await prisma.changeRequest.create({
+      data: {
+        orgId: engagementOrgId,
+        engagementId,
+        createdByUserId: session.user.id,
+        title: parsed.data.title,
+        description: parsed.data.description,
+        impact: parsed.data.impact,
+        severity: parsed.data.severity,
+        status: "proposed",
+        requestedAt: new Date(),
+      },
+    });
+
+    await logAuditEvent({
+      orgId: engagementOrgId,
+      userId: session.user.id,
+      action: "change_request_created",
+      resourceType: "change_request",
+      resourceId: changeRequest.id,
+    });
+
+    if (isStaff) {
+      await createNotifications({
+        orgId: engagementOrgId,
+        recipientRoles: ["org_admin", "org_user"],
+        recipientOrgId: engagementOrgId,
+        type: "change_request_created",
+        title: "Change request created",
+        body: `Change request submitted: ${changeRequest.title}`,
+        entityType: "change_request",
+        entityId: changeRequest.id,
+      });
+    } else {
+      await createNotifications({
+        orgId: engagementOrgId,
+        recipientRoles: ["lucien_admin", "lucien_operator"],
+        type: "change_request_created",
+        title: "New change request",
+        body: `Client submitted: ${changeRequest.title}`,
+        entityType: "change_request",
+        entityId: changeRequest.id,
+      });
+    }
+
+    redirect(`/portal/engagements/${engagementId}`);
+  }
+
+  async function decideChangeRequest(formData: FormData) {
+    "use server";
+
+    const session = await requirePortalSession();
+    requireLucienStaff(session.user.role);
+
+    const schema = z.object({
+      changeRequestId: z.string().min(1),
+      status: z.enum(["approved", "rejected", "needs_info"]),
+      decisionNote: z.string().min(3),
+      costDeltaEUR: z.string().optional().nullable(),
+      scheduleDeltaDays: z.string().optional().nullable(),
+    });
+
+    const parsed = schema.safeParse({
+      changeRequestId: formData.get("changeRequestId"),
+      status: formData.get("status"),
+      decisionNote: formData.get("decisionNote"),
+      costDeltaEUR: formData.get("costDeltaEUR"),
+      scheduleDeltaDays: formData.get("scheduleDeltaDays"),
+    });
+
+    if (!parsed.success) {
+      return;
+    }
+
+    const costDeltaEUR = parsed.data.costDeltaEUR
+      ? Number.parseInt(parsed.data.costDeltaEUR, 10)
+      : null;
+    const scheduleDeltaDays = parsed.data.scheduleDeltaDays
+      ? Number.parseInt(parsed.data.scheduleDeltaDays, 10)
+      : null;
+
+    await prisma.changeRequest.update({
+      where: { id: parsed.data.changeRequestId },
+      data: {
+        status: parsed.data.status,
+        decisionNote: parsed.data.decisionNote,
+        costDeltaEUR,
+        scheduleDeltaDays,
+        decidedAt: new Date(),
+      },
+    });
+
+    await logAuditEvent({
+      orgId: engagementOrgId,
+      userId: session.user.id,
+      action: "change_request_decided",
+      resourceType: "change_request",
+      resourceId: parsed.data.changeRequestId,
+      meta: { status: parsed.data.status },
+    });
+
+    await createNotifications({
+      orgId: engagementOrgId,
+      recipientRoles: ["org_admin", "org_user"],
+      recipientOrgId: engagementOrgId,
+      type: "change_request_decision",
+      title: `Change request ${parsed.data.status}`,
+      body: `Decision recorded for ${engagementTitle}.`,
+      entityType: "change_request",
+      entityId: parsed.data.changeRequestId,
+    });
+
+    redirect(`/portal/engagements/${engagementId}`);
+  }
+
+  async function implementChangeRequest(formData: FormData) {
+    "use server";
+
+    const session = await requirePortalSession();
+    requireLucienStaff(session.user.role);
+
+    const schema = z.object({
+      changeRequestId: z.string().min(1),
+    });
+
+    const parsed = schema.parse({
+      changeRequestId: formData.get("changeRequestId"),
+    });
+
+    await prisma.changeRequest.update({
+      where: { id: parsed.changeRequestId },
+      data: {
+        status: "implemented",
+        implementedAt: new Date(),
+      },
+    });
+
+    await logAuditEvent({
+      orgId: engagementOrgId,
+      userId: session.user.id,
+      action: "change_request_implemented",
+      resourceType: "change_request",
+      resourceId: parsed.changeRequestId,
+    });
+
+    await createNotifications({
+      orgId: engagementOrgId,
+      recipientRoles: ["org_admin", "org_user"],
+      recipientOrgId: engagementOrgId,
+      type: "change_request_implemented",
+      title: "Change request implemented",
+      body: `Implemented for ${engagementTitle}.`,
+      entityType: "change_request",
+      entityId: parsed.changeRequestId,
+    });
+
+    redirect(`/portal/engagements/${engagementId}`);
+  }
+
+  async function respondToInfoRequest(formData: FormData) {
+    "use server";
+
+    const session = await requirePortalSession();
+    if (!session.user.role?.startsWith("org_")) {
+      return;
+    }
+
+    const schema = z.object({
+      changeRequestId: z.string().min(1),
+      description: z.string().min(10),
+    });
+
+    const parsed = schema.safeParse({
+      changeRequestId: formData.get("changeRequestId"),
+      description: formData.get("description"),
+    });
+
+    if (!parsed.success) {
+      return;
+    }
+
+    await prisma.changeRequest.update({
+      where: { id: parsed.data.changeRequestId },
+      data: {
+        description: parsed.data.description,
+        status: "proposed",
+      },
+    });
+
+    await logAuditEvent({
+      orgId: engagementOrgId,
+      userId: session.user.id,
+      action: "change_request_updated",
+      resourceType: "change_request",
+      resourceId: parsed.data.changeRequestId,
+    });
+
+    await createNotifications({
+      orgId: engagementOrgId,
+      recipientRoles: ["lucien_admin", "lucien_operator"],
+      type: "change_request_updated",
+      title: "Change request updated",
+      body: `Client updated for ${engagementTitle}.`,
+      entityType: "change_request",
+      entityId: parsed.data.changeRequestId,
+    });
+
+    redirect(`/portal/engagements/${engagementId}`);
+  }
   return (
     <div className="space-y-8">
       <div className="space-y-2">
@@ -388,6 +641,51 @@ export default async function EngagementDetailPage({
             </span>
           ))}
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-line/80 bg-soft p-6">
+        <h2 className="text-sm uppercase tracking-[0.2em] text-slate">
+          Commercial
+        </h2>
+        <div className="mt-4 grid gap-4 text-sm text-muted md:grid-cols-3">
+          <div>
+            <div className="text-xs text-slate">Procurement ref</div>
+            <div className="text-ash">{engagement.procurementRef ?? "—"}</div>
+          </div>
+          <div>
+            <div className="text-xs text-slate">PO reference</div>
+            <div className="text-ash">{engagement.purchaseOrderRef ?? "—"}</div>
+          </div>
+          <div>
+            <div className="text-xs text-slate">Cost center</div>
+            <div className="text-ash">{engagement.costCenter ?? "—"}</div>
+          </div>
+        </div>
+        <div className="mt-4 text-xs text-slate">
+          Any changes require a Change Request approval before scope, schedule,
+          or cost adjustments are enacted.
+        </div>
+        {engagement.invoices.length > 0 && (
+          <div className="mt-4 space-y-2 text-sm text-muted">
+            {engagement.invoices.slice(0, 3).map((invoice) => (
+              <div
+                key={invoice.id}
+                className="rounded-xl border border-line/80 bg-ink px-4 py-3"
+              >
+                <div className="text-ash">
+                  {invoice.invoiceNumber ?? "Invoice"} · {invoice.currency}
+                  {invoice.amountEUR
+                    ? ` ${invoice.amountEUR.toLocaleString("en-GB")}`
+                    : ""}
+                </div>
+                <div className="mt-1 text-xs text-slate">
+                  Due {invoice.dueDate ? formatDateShort(invoice.dueDate) : "TBD"} ·{" "}
+                  {invoice.paidAt ? "Paid" : "Unpaid"}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {isStaff && (
@@ -472,6 +770,24 @@ export default async function EngagementDetailPage({
                 defaultValue={engagement.procurementRef ?? ""}
                 className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
                 placeholder="PO / RFP / internal ref"
+              />
+            </label>
+            <label className="space-y-2 text-sm text-slate">
+              Purchase order
+              <input
+                name="purchaseOrderRef"
+                defaultValue={engagement.purchaseOrderRef ?? ""}
+                className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
+                placeholder="Client PO reference"
+              />
+            </label>
+            <label className="space-y-2 text-sm text-slate">
+              Cost center
+              <input
+                name="costCenter"
+                defaultValue={engagement.costCenter ?? ""}
+                className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
+                placeholder="Internal cost center"
               />
             </label>
             <div className="flex items-end">
@@ -650,6 +966,180 @@ export default async function EngagementDetailPage({
                     </button>
                   </form>
                 ) : null}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="rounded-2xl border border-line/80 bg-soft p-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm uppercase tracking-[0.2em] text-slate">
+            Change Requests
+          </h2>
+          <Link
+            href="/portal/change-requests"
+            className="text-xs uppercase tracking-[0.2em] text-slate"
+          >
+            View all
+          </Link>
+        </div>
+        <form
+          action={createChangeRequest}
+          className="mt-4 grid gap-3 rounded-2xl border border-line/80 bg-ink/70 p-4"
+        >
+          <div className="grid gap-3 md:grid-cols-2">
+            <input
+              name="title"
+              placeholder="Change request title"
+              required
+              minLength={3}
+              className="rounded-full border border-line bg-ink px-4 py-2 text-xs text-ash"
+            />
+            <select
+              name="impact"
+              className="rounded-full border border-line bg-ink px-4 py-2 text-xs text-ash"
+              defaultValue="scope"
+            >
+              <option value="scope">Scope</option>
+              <option value="schedule">Schedule</option>
+              <option value="cost">Cost</option>
+              <option value="risk">Risk</option>
+            </select>
+            <select
+              name="severity"
+              className="rounded-full border border-line bg-ink px-4 py-2 text-xs text-ash"
+              defaultValue="med"
+            >
+              <option value="low">Low</option>
+              <option value="med">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+          <textarea
+            name="description"
+            rows={3}
+            required
+            minLength={10}
+            placeholder="Describe the change, rationale, and constraints."
+            className="rounded-2xl border border-line bg-ink px-4 py-2 text-xs text-ash"
+          />
+          <button
+            type="submit"
+            className="btn-animate btn-secondary w-fit rounded-full px-4 py-2 text-xs uppercase tracking-[0.2em]"
+          >
+            Submit request
+          </button>
+        </form>
+        {engagement.changeRequests.length === 0 ? (
+          <p className="mt-4 text-sm text-muted">
+            No change requests logged for this engagement.
+          </p>
+        ) : (
+          <div className="mt-4 space-y-3 text-sm text-muted">
+            {engagement.changeRequests.map((request) => (
+              <div
+                key={request.id}
+                className="rounded-xl border border-line/80 bg-ink px-4 py-3"
+              >
+                <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                  <div>
+                    <div className="text-ash">{request.title}</div>
+                    <div className="text-xs text-slate">
+                      {changeRequestStatusLabels[request.status]} ·{" "}
+                      {request.impact} · {request.severity} ·{" "}
+                      {formatDateShort(request.requestedAt)}
+                    </div>
+                  </div>
+                  <Link
+                    href={`/portal/change-requests/${request.id}`}
+                    className="text-xs uppercase tracking-[0.2em] text-slate"
+                  >
+                    Detail
+                  </Link>
+                </div>
+                {request.decisionNote && (
+                  <p className="mt-3 text-xs text-slate">
+                    Decision note: {request.decisionNote}
+                  </p>
+                )}
+                {isStaff && (
+                  <form
+                    action={decideChangeRequest}
+                    className="mt-3 grid gap-2 md:grid-cols-3"
+                  >
+                    <input
+                      type="hidden"
+                      name="changeRequestId"
+                      value={request.id}
+                    />
+                    <select
+                      name="status"
+                      defaultValue={request.status}
+                      className="rounded-full border border-line bg-ink px-3 py-1 text-xs text-ash"
+                    >
+                      <option value="approved">Approve</option>
+                      <option value="rejected">Reject</option>
+                      <option value="needs_info">Needs info</option>
+                    </select>
+                    <input
+                      name="costDeltaEUR"
+                      placeholder="Cost delta (EUR)"
+                      className="rounded-full border border-line bg-ink px-3 py-1 text-xs text-ash"
+                    />
+                    <input
+                      name="scheduleDeltaDays"
+                      placeholder="Schedule delta (days)"
+                      className="rounded-full border border-line bg-ink px-3 py-1 text-xs text-ash"
+                    />
+                    <textarea
+                      name="decisionNote"
+                      rows={2}
+                      required
+                      minLength={3}
+                      placeholder="Decision note"
+                      className="md:col-span-3 rounded-xl border border-line bg-ink px-3 py-2 text-xs text-ash"
+                    />
+                    <div className="md:col-span-3 flex flex-wrap gap-2">
+                      <button
+                        type="submit"
+                        className="btn-animate btn-primary rounded-full px-4 py-2 text-xs uppercase tracking-[0.2em]"
+                      >
+                        Record decision
+                      </button>
+                      {request.status === "approved" && (
+                        <button
+                          formAction={implementChangeRequest}
+                          className="btn-animate btn-secondary rounded-full px-4 py-2 text-xs uppercase tracking-[0.2em]"
+                        >
+                          Mark implemented
+                        </button>
+                      )}
+                    </div>
+                  </form>
+                )}
+                {!isStaff && request.status === "needs_info" && (
+                  <form
+                    action={respondToInfoRequest}
+                    className="mt-3 space-y-2"
+                  >
+                    <input type="hidden" name="changeRequestId" value={request.id} />
+                    <textarea
+                      name="description"
+                      required
+                      minLength={10}
+                      defaultValue={request.description}
+                      rows={3}
+                      className="w-full rounded-xl border border-line bg-ink px-3 py-2 text-xs text-ash"
+                    />
+                    <button
+                      type="submit"
+                      className="btn-animate btn-secondary rounded-full px-4 py-2 text-xs uppercase tracking-[0.2em]"
+                    >
+                      Resubmit
+                    </button>
+                  </form>
+                )}
               </div>
             ))}
           </div>

@@ -140,6 +140,8 @@ async function main() {
     },
   });
 
+  let clientUser;
+
   if (process.env.NODE_ENV !== "production") {
     await prisma.user.upsert({
       where: { email: "ops@lucien.ai" },
@@ -165,7 +167,7 @@ async function main() {
       },
     });
 
-    const clientUser = await prisma.user.upsert({
+    clientUser = await prisma.user.upsert({
       where: { email: "user@civic.example" },
       update: { role: "org_user", orgId: clientOrg.id },
       create: {
@@ -369,8 +371,20 @@ async function main() {
         serviceSlug: "system-architecture-assessment",
         stage: "delivery",
         status: "on_track",
+        procurementRef: "PO-2026-0412",
+        purchaseOrderRef: "CIVIC-PO-4481",
+        costCenter: "OPS-SEC-42",
       },
     }));
+
+  await prisma.engagement.update({
+    where: { id: engagement.id },
+    data: {
+      procurementRef: "PO-2026-0412",
+      purchaseOrderRef: "CIVIC-PO-4481",
+      costCenter: "OPS-SEC-42",
+    },
+  });
 
   if (process.env.NODE_ENV !== "production") {
     const existingMilestones = await prisma.milestone.findMany({
@@ -396,6 +410,60 @@ async function main() {
             order: 1,
           },
         ],
+      });
+    }
+
+    if (clientUser) {
+      const existingChangeRequests = await prisma.changeRequest.findMany({
+        where: { engagementId: engagement.id },
+      });
+      if (existingChangeRequests.length === 0) {
+        await prisma.changeRequest.createMany({
+          data: [
+            {
+              orgId: clientOrg.id,
+              engagementId: engagement.id,
+              createdByUserId: clientUser.id,
+              title: "Add OT telemetry validation",
+              description:
+                "Request to validate OT telemetry coverage for critical assets before delivery sign-off.",
+              impact: "scope",
+              severity: "med",
+              status: "proposed",
+              requestedAt: new Date(),
+            },
+            {
+              orgId: clientOrg.id,
+              engagementId: engagement.id,
+              createdByUserId: adminUser.id,
+              title: "Extend integration cutover window",
+              description:
+                "Shift integration cutover to align with logistics freeze period.",
+              impact: "schedule",
+              severity: "low",
+              status: "needs_info",
+              requestedAt: new Date(),
+            },
+          ],
+        });
+      }
+    }
+
+    const existingInvoice = await prisma.invoice.findFirst({
+      where: { engagementId: engagement.id },
+    });
+    if (!existingInvoice) {
+      await prisma.invoice.create({
+        data: {
+          orgId: clientOrg.id,
+          engagementId: engagement.id,
+          invoiceNumber: "INV-2026-001",
+          issueDate: new Date(),
+          dueDate: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000),
+          referencePO: "CIVIC-PO-4481",
+          currency: "EUR",
+          amountEUR: 15000,
+        },
       });
     }
 

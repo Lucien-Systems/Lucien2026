@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { filterOptions } from "@/content/services";
 
@@ -53,9 +53,11 @@ export function ServiceFilters() {
   }, [searchParams]);
 
   const queryValue = searchParams.get("q") ?? "";
+  const [queryInput, setQueryInput] = useState(queryValue);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasFilters =
     Object.values(selected).some((value) => value.length > 0) ||
-    queryValue.length > 0;
+    queryInput.length > 0;
 
   const updateParam = (key: string, values: string[]) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -70,8 +72,55 @@ export function ServiceFilters() {
     });
   };
 
-  const updateQuery = (value: string) => {
+  const updateQuery = useCallback(
+    (value: string) => {
+      const currentValue = searchParams.get("q") ?? "";
+      if (value === currentValue) {
+        return;
+      }
+      const params = new URLSearchParams(searchParams.toString());
+      if (value.trim().length === 0) {
+        params.delete("q");
+        params.delete("query");
+      } else {
+        params.set("q", value);
+        params.delete("query");
+      }
+      const query = params.toString();
+      router.replace(`${pathname}${query ? `?${query}` : ""}`, {
+        scroll: false,
+      });
+    },
+    [pathname, router, searchParams],
+  );
+
+  useEffect(() => {
+    setQueryInput(queryValue);
+  }, [queryValue]);
+
+  useEffect(() => {
+    if (queryInput === queryValue) {
+      return;
+    }
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+    }
+    debounceRef.current = setTimeout(() => {
+      updateQuery(queryInput);
+    }, 250);
+    return () => {
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+      }
+    };
+  }, [queryInput, queryValue, updateQuery]);
+
+  const updateQueryImmediate = (value: string) => {
     const params = new URLSearchParams(searchParams.toString());
+    const currentValue = searchParams.get("q") ?? "";
+    if (value === currentValue) {
+      return;
+    }
     if (value.trim().length === 0) {
       params.delete("q");
       params.delete("query");
@@ -96,7 +145,8 @@ export function ServiceFilters() {
       return;
     }
     const nextValue = trimmed ? `${trimmed}, ${value}` : value;
-    updateQuery(nextValue);
+    setQueryInput(nextValue);
+    updateQueryImmediate(nextValue);
   };
 
   const toggleValue = (key: string, value: string) => {
@@ -132,8 +182,8 @@ export function ServiceFilters() {
       <label className="space-y-2 text-sm text-slate">
         Describe your problem
         <input
-          value={queryValue}
-          onChange={(event) => updateQuery(event.target.value)}
+          value={queryInput}
+          onChange={(event) => setQueryInput(event.target.value)}
           className="w-full rounded-xl border border-line bg-ink px-3 py-2 text-ash"
           placeholder="delivery delays, quality issues, vendor lock-in, audit readiness…"
         />

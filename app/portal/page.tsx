@@ -13,6 +13,7 @@ export default async function PortalDashboardPage() {
     recentDocuments,
     recentEvents,
     pendingDeliverables,
+    pendingScopes,
     engagementInputs,
   ] = await Promise.all([
     prisma.engagement.count({ where: scope }),
@@ -33,6 +34,11 @@ export default async function PortalDashboardPage() {
       orderBy: { createdAt: "desc" },
       take: 5,
       include: { engagement: true },
+    }),
+    prisma.scopeProposal.findMany({
+      where: { ...scope, status: "sent" },
+      orderBy: { createdAt: "desc" },
+      take: 3,
     }),
     prisma.engagement.findMany({
       where: scope,
@@ -162,12 +168,25 @@ export default async function PortalDashboardPage() {
         <h2 className="text-sm uppercase tracking-[0.2em] text-slate">
           Action required
         </h2>
-        {pendingDeliverables.length === 0 && missingInputs.length === 0 ? (
+        {pendingDeliverables.length === 0 &&
+        missingInputs.length === 0 &&
+        pendingScopes.length === 0 ? (
           <p className="mt-4 text-sm text-muted">
             No pending approvals or missing inputs right now.
           </p>
         ) : (
           <div className="mt-4 space-y-3 text-sm text-muted">
+            {pendingScopes.map((scopeProposal) => (
+              <div
+                key={scopeProposal.id}
+                className="rounded-xl border border-line/80 bg-ink px-4 py-3"
+              >
+                <div className="text-ash">Review scope proposal</div>
+                <div className="text-xs text-slate">
+                  Scope proposal {scopeProposal.title ?? "pending"} is ready for review.
+                </div>
+              </div>
+            ))}
             {pendingDeliverables.map((deliverable) => (
               <div
                 key={deliverable.id}
