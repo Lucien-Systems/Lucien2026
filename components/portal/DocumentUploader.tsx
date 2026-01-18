@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Icon } from "@/components/icons/Icon";
 
 const categories = [
   "nda",
@@ -90,8 +91,9 @@ export function DocumentUploader({
       <button
         type="submit"
         disabled={status === "loading"}
-        className="btn-animate btn-primary rounded-full px-4 py-2 text-xs uppercase tracking-[0.2em]"
+        className="btn-animate btn-primary inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs uppercase tracking-[0.2em]"
       >
+        <Icon name="upload" size={16} strokeWidth={1.25} entrance={false} />
         {status === "loading" ? "Uploading" : "Upload"}
       </button>
       {message && (

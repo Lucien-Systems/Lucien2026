@@ -7,6 +7,10 @@ import { requireLucienStaff, requirePortalSession } from "@/lib/portal";
 import { logAuditEvent } from "@/lib/audit";
 import { createNotifications } from "@/lib/notifications";
 import { DocumentUploader } from "@/components/portal/DocumentUploader";
+import { EngagementEditPanel } from "@/components/portal/EngagementEditPanel";
+import { ArchiveDocumentButton } from "@/components/portal/ArchiveDocumentButton";
+import { StatusBadge } from "@/components/portal/StatusBadge";
+import { IconStatic } from "@/components/icons/IconStatic";
 
 const stageOrder = [
   "triage",
@@ -83,7 +87,7 @@ export default async function EngagementDetailPage({
     include: {
       inquiry: true,
       owner: true,
-      documents: true,
+      documents: { where: { archivedAt: null }, orderBy: { createdAt: "desc" } },
       milestones: { orderBy: { order: "asc" } },
       deliverables: {
         orderBy: { createdAt: "asc" },
@@ -91,6 +95,7 @@ export default async function EngagementDetailPage({
       },
       changeRequests: { orderBy: { createdAt: "desc" }, include: { createdBy: true } },
       invoices: { orderBy: { createdAt: "desc" } },
+      scopeProposals: { select: { status: true } },
     },
   });
 
@@ -101,6 +106,16 @@ export default async function EngagementDetailPage({
   const engagementId = engagement.id;
   const engagementOrgId = engagement.orgId;
   const engagementTitle = engagement.title;
+  const engagementLocked = Boolean(
+    (engagement.procurementRef ||
+      engagement.purchaseOrderRef ||
+      engagement.costCenter) &&
+      (engagement.invoices.some((invoice) => invoice.issueDate || invoice.paidAt) ||
+        engagement.scopeProposals.some((scope) => scope.status === "approved")),
+  );
+  const exportEnabled =
+    session.user.role === "lucien_admin" &&
+    process.env.ENABLE_DOSSIER_EXPORT === "true";
 
   const staffUsers = isStaff
     ? await prisma.user.findMany({
@@ -108,6 +123,17 @@ export default async function EngagementDetailPage({
         orderBy: { email: "asc" },
       })
     : [];
+
+  const editEvents = await prisma.editEvent.findMany({
+    where: {
+      orgId: engagementOrgId,
+      entityType: "engagement",
+      entityId: engagementId,
+    },
+    orderBy: { createdAt: "desc" },
+    take: 10,
+    include: { createdBy: true },
+  });
 
   async function updateEngagement(formData: FormData) {
     "use server";
@@ -173,10 +199,14 @@ export default async function EngagementDetailPage({
       dueDate: z.string().optional().nullable(),
     });
 
-    const parsed = schema.parse({
+    const parsed = schema.safeParse({
       title: formData.get("title"),
       dueDate: formData.get("dueDate"),
     });
+
+    if (!parsed.success) {
+      return;
+    }
 
     const order = await prisma.milestone.count({
       where: { engagementId },
@@ -186,8 +216,8 @@ export default async function EngagementDetailPage({
       data: {
         orgId: engagementOrgId,
         engagementId,
-        title: parsed.title,
-        dueDate: dateOrNull(parsed.dueDate),
+        title: parsed.data.title,
+        dueDate: dateOrNull(parsed.data.dueDate),
         order,
       },
     });
@@ -242,15 +272,19 @@ export default async function EngagementDetailPage({
       title: z.string().min(2),
     });
 
-    const parsed = schema.parse({
+    const parsed = schema.safeParse({
       title: formData.get("title"),
     });
+
+    if (!parsed.success) {
+      return;
+    }
 
     await prisma.deliverable.create({
       data: {
         orgId: engagementOrgId,
         engagementId,
-        title: parsed.title,
+        title: parsed.data.title,
       },
     });
 
@@ -585,7 +619,20 @@ export default async function EngagementDetailPage({
         <p className="text-xs uppercase tracking-[0.3em] text-slate">
           Engagement workspace
         </p>
-        <h1 className="text-2xl font-semibold text-ash">{engagement.title}</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-semibold text-ash">{engagement.title}</h1>
+          {engagementLocked && (
+            <StatusBadge label="Controlled changes only" icon="locked" />
+          )}
+          {exportEnabled && (
+            <a
+              href={`/api/portal/export/engagement/${engagementId}`}
+              className="rounded-full border border-line/80 px-3 py-1 text-[0.6rem] uppercase tracking-[0.2em] text-slate hover:border-slate hover:text-ash"
+            >
+              Export dossier
+            </a>
+          )}
+        </div>
         <p className="text-sm text-muted">
           Service: {engagement.serviceSlug ?? "Custom engagement"}
         </p>
@@ -644,9 +691,71 @@ export default async function EngagementDetailPage({
       </section>
 
       <section className="rounded-2xl border border-line/80 bg-soft p-6">
-        <h2 className="text-sm uppercase tracking-[0.2em] text-slate">
-          Commercial
-        </h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm uppercase tracking-[0.2em] text-slate">Edits</h2>
+          <span className="text-xs uppercase tracking-[0.2em] text-slate">
+            Last 10 changes
+          </span>
+        </div>
+        {editEvents.length === 0 ? (
+          <p className="mt-4 text-sm text-muted">
+            No recorded edits yet for this engagement.
+          </p>
+        ) : (
+          <div className="mt-4 space-y-3 text-sm text-muted">
+            {editEvents.map((event) => (
+              <Link
+                key={event.id}
+                href={`/portal/edits/${event.id}`}
+                className="card-animate flex flex-col gap-2 rounded-xl border border-line/80 bg-ink px-4 py-3 transition hover:border-slate md:flex-row md:items-center md:justify-between"
+              >
+                <div>
+                  <div className="text-ash">
+                    {event.kind.replace("_", " ")} · {event.entityType}
+                  </div>
+                  <div className="text-xs text-slate">
+                    {formatDateShort(event.createdAt)} ·{" "}
+                    {event.createdBy?.email ?? "System"}
+                  </div>
+                </div>
+                <div className="rounded-full border border-line px-3 py-1 text-xs uppercase tracking-[0.2em] text-slate">
+                  {event.status.replace("_", " ")}
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="rounded-2xl border border-line/80 bg-soft p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-sm uppercase tracking-[0.2em] text-slate">
+            Commercial
+          </h2>
+          <EngagementEditPanel
+            engagementId={engagementId}
+            initialTitle={engagement.title}
+            initialOwnerId={engagement.ownerId}
+            initialStartDate={
+              engagement.startDate
+                ? engagement.startDate.toISOString().slice(0, 10)
+                : null
+            }
+            initialTargetDate={
+              engagement.targetDate
+                ? engagement.targetDate.toISOString().slice(0, 10)
+                : null
+            }
+            initialProcurementRef={engagement.procurementRef}
+            initialPurchaseOrderRef={engagement.purchaseOrderRef}
+            initialCostCenter={engagement.costCenter}
+            ownerOptions={staffUsers.map((user) => ({
+              id: user.id,
+              label: user.email,
+            }))}
+            isStaff={isStaff}
+          />
+        </div>
         <div className="mt-4 grid gap-4 text-sm text-muted md:grid-cols-3">
           <div>
             <div className="text-xs text-slate">Procurement ref</div>
@@ -812,6 +921,8 @@ export default async function EngagementDetailPage({
               <input
                 name="title"
                 placeholder="New milestone"
+                required
+                minLength={2}
                 className="rounded-full border border-line bg-ink px-3 py-2 text-xs text-ash"
               />
               <input
@@ -897,6 +1008,8 @@ export default async function EngagementDetailPage({
               <input
                 name="title"
                 placeholder="New deliverable"
+                required
+                minLength={2}
                 className="rounded-full border border-line bg-ink px-3 py-2 text-xs text-ash"
               />
               <button
@@ -1171,7 +1284,7 @@ export default async function EngagementDetailPage({
                 className="flex flex-col gap-2 rounded-xl border border-line/80 bg-ink px-4 py-3 md:flex-row md:items-center md:justify-between"
               >
                 <div>
-                  <div className="text-ash">{doc.name}</div>
+                  <div className="text-ash">{doc.label ?? doc.name}</div>
                   <div className="text-xs text-slate">
                     {doc.category} · {formatBytes(doc.size)}
                   </div>
@@ -1182,10 +1295,14 @@ export default async function EngagementDetailPage({
                   </span>
                   <Link
                     href={`/api/portal/documents/${doc.id}/download`}
-                    className="btn-animate btn-secondary rounded-full px-4 py-2 text-xs uppercase tracking-[0.2em]"
+                    className="btn-animate btn-secondary inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs uppercase tracking-[0.2em]"
                   >
+                    <IconStatic name="download" size={16} className="text-ash" />
                     Download
                   </Link>
+                  {session.user.role === "lucien_admin" && (
+                    <ArchiveDocumentButton documentId={doc.id} />
+                  )}
                 </div>
               </div>
             ))}

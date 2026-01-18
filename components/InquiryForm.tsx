@@ -37,6 +37,9 @@ export function InquiryForm({
     const formData = new FormData(event.currentTarget);
     const consent = formData.get("consent") === "on";
     const payload = Object.fromEntries(formData.entries());
+    const formService =
+      typeof payload.serviceSlug === "string" ? payload.serviceSlug : "";
+    const selectedService = service || formService;
 
     try {
       const response = await fetch("/api/inquiry", {
@@ -44,7 +47,7 @@ export function InquiryForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...payload,
-          serviceSlug: service,
+          serviceSlug: selectedService,
           consent,
           mode,
         }),

@@ -5,8 +5,14 @@ import { formatDateShort } from "@/lib/format";
 import { requireLucienStaff, requirePortalSession } from "@/lib/portal";
 import { createNotifications } from "@/lib/notifications";
 import { logAuditEvent } from "@/lib/audit";
+import { StatusBadge } from "@/components/portal/StatusBadge";
+import type { IconName } from "@/components/icons/iconMap";
 
 const statusOptions = ["draft", "sent", "approved", "rejected"] as const;
+const statusIcons: Record<string, IconName | undefined> = {
+  approved: "approve",
+  rejected: "reject",
+};
 
 const parseDeliverables = (value: string) =>
   value
@@ -41,6 +47,7 @@ export default async function ScopeDetailPage({
   const sentAtCurrent = scopeProposal.sentAt;
   const approvedAtCurrent = scopeProposal.approvedAt;
   const rejectedAtCurrent = scopeProposal.rejectedAt;
+  const scopeLocked = ["approved", "rejected"].includes(scopeProposal.status);
 
   const deliverables = Array.isArray(scopeProposal.deliverablesJson)
     ? scopeProposal.deliverablesJson.filter(
@@ -209,11 +216,19 @@ export default async function ScopeDetailPage({
         <p className="text-xs uppercase tracking-[0.3em] text-slate">
           Scope proposal
         </p>
-        <h1 className="text-2xl font-semibold text-ash">
-          {scopeProposal.title}
-        </h1>
-        <p className="text-sm text-muted">
-          Status: {scopeProposal.status} · Created {formatDateShort(scopeProposal.createdAt)}
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-semibold text-ash">
+            {scopeProposal.title}
+          </h1>
+          {scopeLocked && <StatusBadge label="Locked" icon="locked" />}
+        </div>
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <span>Status:</span>
+          <StatusBadge
+            label={scopeProposal.status}
+            icon={statusIcons[scopeProposal.status]}
+          />
+          <span>· Created {formatDateShort(scopeProposal.createdAt)}</span>
         </p>
       </div>
 

@@ -27,6 +27,8 @@
 - Change Requests: model + API + portal UI (list, detail, approvals, implemented status) with audit + notifications.
 - Billing metadata + invoices: engagement PO/cost-center fields, invoice model + API, client billing view, Lucien finance view.
 - Client onboarding: first-login redirect, 3-step onboarding flow, onboarding API + notification, dashboard next actions.
+- Portal hardening: notifications dialog + filters/mark read, locked badges on critical records, admin danger zone hard delete, dossier export (flagged), and stricter edit enforcement.
+- Unified icon system (curated lucide map + shared animation) applied across header, home, marketplace, and portal with deterministic marketplace sorting and keyword suggestions.
 
 ## Repro + Root Cause (Nav)
 - Baseline check: ran `npm run dev` and navigated via headless Playwright on desktop + mobile. URLs changed and H1s rendered for all target routes; no console errors detected.
@@ -63,6 +65,7 @@
 - `@next/bundle-analyzer`: bundle size inspection for CWV work.
 - `@vercel/analytics` + `@vercel/speed-insights`: optional production analytics when `VERCEL=1`.
 - `@playwright/test`: e2e smoke test for navigation regressions.
+- `jszip`: engagement dossier export packaging.
 
 ## Run instructions
 - `npm install`
@@ -80,6 +83,9 @@
 - Verify the service and mode are prefilled in `/request-scope`.
 - Confirm the form stays short (max 6 required fields) and submission redirects to confirmation.
 - View page source and confirm JSON-LD script tags are present.
+- Open the portal bell menu, mark all read, and confirm unread count clears.
+- In `/portal/admin/danger-zone`, submit a hard delete with `DELETE FOREVER` + reason (admin only).
+- If `ENABLE_DOSSIER_EXPORT=true`, export a dossier from an engagement detail page.
 
 ## Env vars
 - `DATABASE_URL` (local: `file:./dev.db`; prod: Postgres URL)
@@ -93,6 +99,7 @@
 - `STRIPE_SECRET_KEY`
 - `STRIPE_WEBHOOK_SECRET`
 - `RECEIPT_SECRET`
+- `ENABLE_DOSSIER_EXPORT` (`true` to enable engagement dossier export)
 - `ANALYZE` (`true` to enable bundle analyzer)
 - `VERCEL` (`1` to enable Vercel Analytics + Speed Insights)
 

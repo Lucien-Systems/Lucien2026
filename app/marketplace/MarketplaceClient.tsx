@@ -6,9 +6,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { services } from "@/content/services";
 import { ServiceFilters } from "@/components/ServiceFilters";
 import { ServiceCard } from "@/components/ServiceCard";
-
-const urgencyPriority = ["2-4 weeks", "6-12 weeks", "3-6 months"];
-const engagementPriority = ["Audit", "Architecture", "Build", "Operate"];
+import { keywordSuggestions } from "@/components/marketplace/keywordSuggestions";
+import { sortServices } from "@/lib/sort";
 
 const normalizeText = (value: string) =>
   value
@@ -21,6 +20,15 @@ const tokenizeQuery = (value: string) =>
     .split(/[,\s]+/)
     .map((token) => token.trim())
     .filter(Boolean);
+
+const suggestionIndex = keywordSuggestions.map((suggestion) => ({
+  keyword: normalizeText(suggestion.keyword),
+  terms: [
+    normalizeText(suggestion.keyword),
+    ...suggestion.synonyms.map((item) => normalizeText(item)),
+  ],
+  intentTags: suggestion.intentTags.map((item) => normalizeText(item)),
+}));
 
 export function MarketplaceClient() {
   const searchParams = useSearchParams();
@@ -41,6 +49,18 @@ export function MarketplaceClient() {
     const urgency = getValues("urgency");
     const query = searchParams.get("q") ?? "";
     const tokens = tokenizeQuery(query);
+    const expandedTokens = tokens.map((token) => {
+      const matches = suggestionIndex.filter((suggestion) =>
+        suggestion.terms.some(
+          (term) => term.includes(token) || token.includes(term),
+        ),
+      );
+      const expansions = new Set([
+        token,
+        ...matches.flatMap((item) => [...item.terms, ...item.intentTags]),
+      ]);
+      return Array.from(expansions).filter(Boolean);
+    });
 
     const matchesFilters = services.map((service) => {
       const domainMatch =
@@ -60,13 +80,18 @@ export function MarketplaceClient() {
           service.title,
           service.oneLine,
           service.problemStatement,
+          service.outcomes.join(" "),
           service.tags.join(" "),
         ].join(" "),
       );
       const queryMatch =
-        tokens.length === 0 || tokens.every((token) => searchText.includes(token));
-      const relevanceScore = tokens.reduce(
-        (score, token) => score + (searchText.includes(token) ? 1 : 0),
+        tokens.length === 0 ||
+        expandedTokens.every((variants) =>
+          variants.some((variant) => searchText.includes(variant)),
+        );
+      const relevanceScore = expandedTokens.reduce(
+        (score, variants) =>
+          score + (variants.some((variant) => searchText.includes(variant)) ? 1 : 0),
         0,
       );
 
@@ -82,50 +107,21 @@ export function MarketplaceClient() {
       };
     });
 
-    const sorted = matchesFilters
-      .filter((item) => item.matches)
-      .sort((a, b) => {
-        if (tokens.length > 0 && a.relevanceScore !== b.relevanceScore) {
-          return b.relevanceScore - a.relevanceScore;
-        }
+    const relevanceScores = matchesFilters.reduce<Record<string, number>>(
+      (acc, item) => {
+        acc[item.service.slug] = item.relevanceScore;
+        return acc;
+      },
+      {},
+    );
 
-        const urgencyRank = (value: string[]) => {
-          const indexes = value
-            .map((item) => urgencyPriority.indexOf(item))
-            .filter((index) => index >= 0);
-          return indexes.length > 0 ? Math.min(...indexes) : urgencyPriority.length;
-        };
-
-        const engagementRank = (value: string[]) => {
-          const indexes = value
-            .map((item) => engagementPriority.indexOf(item))
-            .filter((index) => index >= 0);
-          return indexes.length > 0
-            ? Math.min(...indexes)
-            : engagementPriority.length;
-        };
-
-        const urgencyCompare =
-          urgencyRank(a.service.urgency) - urgencyRank(b.service.urgency);
-        if (urgencyCompare !== 0) {
-          return urgencyCompare;
-        }
-
-        const engagementCompare =
-          engagementRank(a.service.engagementTypes) -
-          engagementRank(b.service.engagementTypes);
-        if (engagementCompare !== 0) {
-          return engagementCompare;
-        }
-
-        const titleCompare = a.service.title.localeCompare(b.service.title);
-        if (titleCompare !== 0) {
-          return titleCompare;
-        }
-
-        return a.service.slug.localeCompare(b.service.slug);
-      })
-      .map((item) => item.service);
+    const sorted = sortServices(
+      matchesFilters.filter((item) => item.matches).map((item) => item.service),
+      {
+        relevanceScores,
+        useRelevance: tokens.length > 0,
+      },
+    );
 
     return sorted;
   }, [searchParams]);

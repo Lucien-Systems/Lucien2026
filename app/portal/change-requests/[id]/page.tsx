@@ -5,6 +5,8 @@ import { formatDateShort } from "@/lib/format";
 import { getOrgScope, requireLucienStaff, requirePortalSession } from "@/lib/portal";
 import { logAuditEvent } from "@/lib/audit";
 import { createNotifications } from "@/lib/notifications";
+import { applyDiffSafely } from "@/lib/editing";
+import { StatusBadge } from "@/components/portal/StatusBadge";
 
 const statusLabels: Record<string, string> = {
   proposed: "Proposed",
@@ -43,6 +45,8 @@ export default async function ChangeRequestDetailPage({
   const changeRequestId = changeRequest.id;
   const changeRequestOrgId = changeRequest.orgId;
   const changeRequestTitle = changeRequest.title;
+  const changeRequestData = changeRequest;
+  const changeRequestLocked = changeRequest.status !== "proposed";
 
   async function decideChangeRequest(formData: FormData) {
     "use server";
@@ -155,22 +159,39 @@ export default async function ChangeRequestDetailPage({
 
     const schema = z.object({
       description: z.string().min(10),
+      reason: z.string().min(5),
     });
 
     const parsed = schema.safeParse({
       description: formData.get("description"),
+      reason: formData.get("reason"),
     });
 
     if (!parsed.success) {
       return;
     }
 
+    const result = await applyDiffSafely({
+      entityType: "change_request",
+      entityId: changeRequestId,
+      diff: [
+        {
+          field: "description",
+          from: changeRequestData.description,
+          to: parsed.data.description,
+        },
+      ],
+      session,
+      reason: parsed.data.reason,
+    });
+
+    if (!result.ok) {
+      return;
+    }
+
     await prisma.changeRequest.update({
       where: { id: changeRequestId },
-      data: {
-        description: parsed.data.description,
-        status: "proposed",
-      },
+      data: { status: "proposed" },
     });
 
     await logAuditEvent({
@@ -194,13 +215,78 @@ export default async function ChangeRequestDetailPage({
     redirect(`/portal/change-requests/${changeRequestId}`);
   }
 
+  async function updateChangeRequest(formData: FormData) {
+    "use server";
+
+    const session = await requirePortalSession();
+    const canEdit = session.user.role?.startsWith("org_") || isStaff;
+    if (!canEdit) {
+      return;
+    }
+
+    const schema = z.object({
+      title: z.string().min(3),
+      description: z.string().min(10),
+      reason: z.string().min(5),
+    });
+
+    const parsed = schema.safeParse({
+      title: formData.get("title"),
+      description: formData.get("description"),
+      reason: formData.get("reason"),
+    });
+
+    if (!parsed.success) {
+      return;
+    }
+
+    const diff = [];
+    if (parsed.data.title !== changeRequestData.title) {
+      diff.push({
+        field: "title",
+        from: changeRequestData.title,
+        to: parsed.data.title,
+      });
+    }
+    if (parsed.data.description !== changeRequestData.description) {
+      diff.push({
+        field: "description",
+        from: changeRequestData.description,
+        to: parsed.data.description,
+      });
+    }
+
+    if (diff.length === 0) {
+      return;
+    }
+
+    const result = await applyDiffSafely({
+      entityType: "change_request",
+      entityId: changeRequestId,
+      diff,
+      session,
+      reason: parsed.data.reason,
+    });
+
+    if (!result.ok) {
+      return;
+    }
+
+    redirect(`/portal/change-requests/${changeRequestId}`);
+  }
+
   return (
     <div className="space-y-8">
       <div className="space-y-2">
         <p className="text-xs uppercase tracking-[0.3em] text-slate">
           Change request
         </p>
-        <h1 className="text-2xl font-semibold text-ash">{changeRequest.title}</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-semibold text-ash">
+            {changeRequest.title}
+          </h1>
+          {changeRequestLocked && <StatusBadge label="Locked" icon="locked" />}
+        </div>
         <p className="text-sm text-muted">{changeRequest.description}</p>
       </div>
 
@@ -291,6 +377,55 @@ export default async function ChangeRequestDetailPage({
         </ul>
       </div>
 
+      {changeRequest.status === "proposed" &&
+        session.user.role?.startsWith("org_") && (
+          <form
+            action={updateChangeRequest}
+            className="rounded-2xl border border-line/80 bg-soft p-6 space-y-4"
+          >
+            <h2 className="text-sm uppercase tracking-[0.2em] text-slate">
+              Edit request
+            </h2>
+            <label className="space-y-2 text-sm text-slate">
+              Title
+              <input
+                name="title"
+                required
+                minLength={3}
+                defaultValue={changeRequest.title}
+                className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
+              />
+            </label>
+            <label className="space-y-2 text-sm text-slate">
+              Description
+              <textarea
+                name="description"
+                required
+                minLength={10}
+                rows={4}
+                defaultValue={changeRequest.description}
+                className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
+              />
+            </label>
+            <label className="space-y-2 text-sm text-slate">
+              Reason for change
+              <textarea
+                name="reason"
+                required
+                minLength={5}
+                rows={2}
+                className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
+              />
+            </label>
+            <button
+              type="submit"
+              className="btn-animate btn-primary rounded-full px-6 py-2 text-xs uppercase tracking-[0.2em]"
+            >
+              Update request
+            </button>
+          </form>
+        )}
+
       {changeRequest.status === "needs_info" && session.user.role?.startsWith("org_") && (
         <form
           action={respondToInfoRequest}
@@ -307,6 +442,16 @@ export default async function ChangeRequestDetailPage({
             defaultValue={changeRequest.description}
             className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
           />
+          <label className="space-y-2 text-sm text-slate">
+            Reason for change
+            <textarea
+              name="reason"
+              required
+              minLength={5}
+              rows={2}
+              className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
+            />
+          </label>
           <button
             type="submit"
             className="btn-animate btn-primary rounded-full px-6 py-2 text-xs uppercase tracking-[0.2em]"

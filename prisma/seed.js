@@ -169,13 +169,34 @@ async function main() {
 
     clientUser = await prisma.user.upsert({
       where: { email: "user@civic.example" },
-      update: { role: "org_user", orgId: clientOrg.id },
+      update: {
+        role: "org_user",
+        orgId: clientOrg.id,
+        onboardedAt: new Date(),
+        onboardingData: {
+          preferredChannel: "Secure email",
+          primaryEngagementId: null,
+          ndaStatus: "Pending",
+          accessPreference: "Portal",
+          dataConstraints: "",
+          completedAt: new Date().toISOString(),
+        },
+      },
       create: {
         email: "user@civic.example",
         name: "Client User",
         role: "org_user",
         orgId: clientOrg.id,
         lastLoginAt: new Date(),
+        onboardedAt: new Date(),
+        onboardingData: {
+          preferredChannel: "Secure email",
+          primaryEngagementId: null,
+          ndaStatus: "Pending",
+          accessPreference: "Portal",
+          dataConstraints: "",
+          completedAt: new Date().toISOString(),
+        },
       },
     });
 
@@ -550,6 +571,26 @@ async function main() {
       });
     }
 
+    const archivedDoc = await prisma.document.findFirst({
+      where: { orgId: clientOrg.id, archivedAt: { not: null } },
+    });
+    if (!archivedDoc) {
+      const candidate = await prisma.document.findFirst({
+        where: { orgId: clientOrg.id },
+        orderBy: { createdAt: "desc" },
+      });
+      if (candidate) {
+        await prisma.document.update({
+          where: { id: candidate.id },
+          data: {
+            archivedAt: new Date(),
+            archivedByUserId: adminUser.id,
+            archiveReason: "Superseded by a newer version.",
+          },
+        });
+      }
+    }
+
     const scopeExisting = await prisma.scopeProposal.findFirst({
       where: { orgId: clientOrg.id },
     });
@@ -575,6 +616,53 @@ async function main() {
           status: "sent",
           sentAt: new Date(),
         },
+      });
+    }
+
+    const existingEditEvent = await prisma.editEvent.findFirst({
+      where: { orgId: clientOrg.id },
+    });
+    if (!existingEditEvent) {
+      const changeRequest = await prisma.changeRequest.findFirst({
+        where: { engagementId: engagement.id },
+        orderBy: { createdAt: "asc" },
+      });
+
+      await prisma.engagement.update({
+        where: { id: engagement.id },
+        data: { title: "System & Architecture Assessment (Phase 1)" },
+      });
+
+      await prisma.editEvent.createMany({
+        data: [
+          {
+            orgId: clientOrg.id,
+            entityType: "engagement",
+            entityId: engagement.id,
+            createdByUserId: adminUser.id,
+            kind: "minor_edit",
+            status: "applied",
+            reason: "Clarified engagement label for portal visibility.",
+            diffJson: [{ field: "title", from: "System & Architecture Assessment", to: "System & Architecture Assessment (Phase 1)" }],
+          },
+          {
+            orgId: clientOrg.id,
+            entityType: "engagement",
+            entityId: engagement.id,
+            createdByUserId: adminUser.id,
+            kind: "controlled_edit",
+            status: "pending_approval",
+            reason: "Client requested expanded scope definition.",
+            diffJson: [
+              {
+                field: "scopeSummary",
+                from: "Paid scope to define constraints, acceptance criteria, and delivery options.",
+                to: "Include OT telemetry validation and expanded acceptance criteria.",
+              },
+            ],
+            linkedChangeRequestId: changeRequest?.id ?? null,
+          },
+        ],
       });
     }
   }

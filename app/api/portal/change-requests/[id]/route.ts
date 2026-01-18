@@ -50,6 +50,13 @@ export async function PATCH(
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
 
+  const isEditableStatus = ["proposed", "needs_info"].includes(
+    changeRequest.status,
+  );
+  if (!isEditableStatus && (parsed.data.title || parsed.data.description)) {
+    return NextResponse.json({ error: "Change request locked" }, { status: 400 });
+  }
+
   if (!isStaff) {
     const forbiddenStatuses = ["approved", "rejected", "implemented"];
     if (parsed.data.status && forbiddenStatuses.includes(parsed.data.status)) {

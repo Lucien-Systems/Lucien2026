@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { formatDateShort } from "@/lib/format";
 import { getOrgScope, requirePortalSession } from "@/lib/portal";
+import { StatusBadge } from "@/components/portal/StatusBadge";
 
 export default async function BillingPage() {
   const session = await requirePortalSession();
@@ -78,9 +79,16 @@ export default async function BillingPage() {
                 key={invoice.id}
                 className="rounded-xl border border-line/80 bg-ink px-4 py-3"
               >
-                <div className="text-ash">
-                  {invoice.invoiceNumber ?? "Invoice"} · {invoice.currency}
-                  {invoice.amountEUR ? ` ${invoice.amountEUR.toLocaleString("en-GB")}` : ""}
+                <div className="flex flex-wrap items-center gap-2 text-ash">
+                  <span>
+                    {invoice.invoiceNumber ?? "Invoice"} · {invoice.currency}
+                    {invoice.amountEUR
+                      ? ` ${invoice.amountEUR.toLocaleString("en-GB")}`
+                      : ""}
+                  </span>
+                  {(invoice.issueDate || invoice.paidAt) && (
+                    <StatusBadge label="Locked" icon="locked" />
+                  )}
                 </div>
                 <div className="mt-2 text-xs text-slate">
                   {invoice.engagement?.title ?? "Engagement"} · Due{" "}

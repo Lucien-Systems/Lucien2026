@@ -3,25 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { filterOptions } from "@/content/services";
+import { Icon } from "@/components/icons/Icon";
+import { keywordSuggestions } from "@/components/marketplace/keywordSuggestions";
 
-const suggestions = [
-  "delivery delays",
-  "quality issues",
-  "missed deadlines",
-  "program out of control",
-  "project recovery",
-  "handover failure",
-  "legacy systems",
-  "poor architecture",
-  "integration issues",
-  "IT/OT integration",
-  "data inconsistency",
-  "no real-time visibility",
-  "AI pilot",
-  "decision support",
-  "audit readiness",
-  "security posture",
-];
+const suggestionKeywords = keywordSuggestions
+  .slice(0, 16)
+  .map((item) => item.keyword);
 
 const filterGroups = [
   { key: "domain", label: "Domain", options: filterOptions.domains },
@@ -166,7 +153,15 @@ export function ServiceFilters() {
   return (
     <div className="space-y-6 rounded-2xl border border-line/80 bg-soft p-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm uppercase tracking-[0.2em] text-slate">
+        <h2 className="flex items-center gap-2 text-sm uppercase tracking-[0.2em] text-slate">
+          <Icon
+            name="filter"
+            size={16}
+            strokeWidth={1.25}
+            className="text-slate"
+            animated={false}
+            decorative
+          />
           Filters
         </h2>
         {hasFilters && (
@@ -180,20 +175,34 @@ export function ServiceFilters() {
         )}
       </div>
       <label className="space-y-2 text-sm text-slate">
-        Describe your problem
-        <input
-          value={queryInput}
-          onChange={(event) => setQueryInput(event.target.value)}
-          className="w-full rounded-xl border border-line bg-ink px-3 py-2 text-ash"
-          placeholder="delivery delays, quality issues, vendor lock-in, audit readiness…"
-        />
+        <span className="text-xs uppercase tracking-[0.2em] text-slate">
+          Describe your problem
+        </span>
+        <div className="relative">
+          <span className="pointer-events-none absolute left-3 top-2.5 text-slate">
+            <Icon
+              name="search"
+              size={16}
+              strokeWidth={1.25}
+              className="text-slate"
+              animated={false}
+              decorative
+            />
+          </span>
+          <input
+            value={queryInput}
+            onChange={(event) => setQueryInput(event.target.value)}
+            className="w-full rounded-xl border border-line bg-ink py-2 pl-10 pr-3 text-ash"
+            placeholder="delivery delays, quality issues, vendor lock-in, audit readiness..."
+          />
+        </div>
       </label>
       <div className="space-y-3">
         <div className="text-xs uppercase tracking-[0.2em] text-slate">
           Suggestions
         </div>
         <div className="flex flex-wrap gap-2">
-          {suggestions.map((item) => (
+          {suggestionKeywords.map((item) => (
             <button
               key={item}
               type="button"
@@ -207,7 +216,15 @@ export function ServiceFilters() {
       </div>
       {filterGroups.map((group) => (
         <div key={group.key} className="space-y-3">
-          <div className="text-xs uppercase tracking-[0.2em] text-slate">
+          <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-slate">
+            <Icon
+              name="filter"
+              size={14}
+              strokeWidth={1.25}
+              className="text-slate"
+              animated={false}
+              decorative
+            />
             {group.label}
           </div>
           <div className="flex flex-wrap gap-2">

@@ -22,6 +22,11 @@ export function LoginForm({
   const router = useRouter();
   const HeadingTag = headingTag;
 
+  const resolveCallbackUrl = () =>
+    callbackUrl.startsWith("http")
+      ? callbackUrl
+      : `${window.location.origin}${callbackUrl}`;
+
   const submitEmail = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setStatus("loading");
@@ -29,7 +34,7 @@ export function LoginForm({
     const result = await signIn("email", {
       email,
       redirect: false,
-      callbackUrl,
+      callbackUrl: resolveCallbackUrl(),
     });
 
     if (result?.error) {
@@ -45,7 +50,7 @@ export function LoginForm({
     const result = await signIn("dev-login", {
       email: devEmail,
       redirect: false,
-      callbackUrl,
+      callbackUrl: resolveCallbackUrl(),
     });
 
     if (result?.error) {

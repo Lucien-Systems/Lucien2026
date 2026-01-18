@@ -6,6 +6,8 @@ import { formatDateShort } from "@/lib/format";
 import { getOrgScope, requirePortalSession } from "@/lib/portal";
 import { logAuditEvent } from "@/lib/audit";
 import { createNotifications } from "@/lib/notifications";
+import { StatusBadge } from "@/components/portal/StatusBadge";
+import type { IconName } from "@/components/icons/iconMap";
 
 const statusLabels: Record<string, string> = {
   proposed: "Proposed",
@@ -16,7 +18,31 @@ const statusLabels: Record<string, string> = {
   cancelled: "Cancelled",
 };
 
-export default async function ChangeRequestsPage() {
+const statusIcons: Record<string, IconName | undefined> = {
+  approved: "approve",
+  rejected: "reject",
+};
+
+export default async function ChangeRequestsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    title?: string | string[];
+    description?: string | string[];
+    editEventId?: string | string[];
+  }>;
+}) {
+  const resolvedSearchParams = await searchParams;
+  const prefillTitle = Array.isArray(resolvedSearchParams.title)
+    ? resolvedSearchParams.title[0]
+    : resolvedSearchParams.title;
+  const prefillDescription = Array.isArray(resolvedSearchParams.description)
+    ? resolvedSearchParams.description[0]
+    : resolvedSearchParams.description;
+  const editEventId = Array.isArray(resolvedSearchParams.editEventId)
+    ? resolvedSearchParams.editEventId[0]
+    : resolvedSearchParams.editEventId;
+
   const session = await requirePortalSession();
   const scope = getOrgScope(session.user.role, session.user.orgId);
   const isStaff =
@@ -86,6 +112,14 @@ export default async function ChangeRequestsPage() {
         requestedAt: new Date(),
       },
     });
+
+    const editEventIdValue = formData.get("editEventId");
+    if (typeof editEventIdValue === "string" && editEventIdValue.length > 0) {
+      await prisma.editEvent.updateMany({
+        where: { id: editEventIdValue, orgId: engagement.orgId },
+        data: { linkedChangeRequestId: changeRequest.id },
+      });
+    }
 
     await logAuditEvent({
       orgId: engagement.orgId,
@@ -165,6 +199,7 @@ export default async function ChangeRequestsPage() {
               minLength={3}
               className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
               placeholder="Short summary of the change"
+              defaultValue={prefillTitle ?? ""}
             />
           </label>
         </div>
@@ -177,8 +212,12 @@ export default async function ChangeRequestsPage() {
             rows={3}
             className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
             placeholder="Describe the change, drivers, and constraints."
+            defaultValue={prefillDescription ?? ""}
           />
         </label>
+        {editEventId && (
+          <input type="hidden" name="editEventId" value={editEventId} />
+        )}
         <div className="grid gap-4 md:grid-cols-2">
           <label className="space-y-2 text-sm text-slate">
             Impact
@@ -235,9 +274,10 @@ export default async function ChangeRequestsPage() {
                 </div>
               </div>
               <div className="flex flex-wrap gap-3 text-xs uppercase tracking-[0.2em] text-slate">
-                <span className="rounded-full border border-line px-3 py-1">
-                  {statusLabels[request.status] ?? request.status}
-                </span>
+                <StatusBadge
+                  label={statusLabels[request.status] ?? request.status}
+                  icon={statusIcons[request.status]}
+                />
                 <span className="rounded-full border border-line px-3 py-1">
                   {request.impact}
                 </span>

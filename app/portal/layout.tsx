@@ -27,28 +27,54 @@ export default async function PortalLayout({
     redirect("/login?callbackUrl=/portal");
   }
 
-  const [unreadNotifications] = await Promise.all([
+  const [unreadNotifications, recentNotifications] = await Promise.all([
     prisma.notification.count({
       where: { recipientUserId: user.id, readAt: null },
+    }),
+    prisma.notification.findMany({
+      where: { recipientUserId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 8,
     }),
   ]);
 
   const navItems = [
-    { href: "/portal", label: "Dashboard" },
-    { href: "/portal/engagements", label: "Engagements" },
-    { href: "/portal/change-requests", label: "Change Requests" },
-    { href: "/portal/scopes", label: "Scopes" },
-    { href: "/portal/documents", label: "Documents" },
+    { href: "/portal", label: "Dashboard", icon: "dashboard" },
+    { href: "/portal/engagements", label: "Engagements", icon: "engagements" },
+    {
+      href: "/portal/change-requests",
+      label: "Change Requests",
+      icon: "changeRequests",
+    },
+    { href: "/portal/scopes", label: "Scopes", icon: "scopes" },
+    { href: "/portal/documents", label: "Documents", icon: "documents" },
     ...(user.role.startsWith("org_")
-      ? [{ href: "/portal/billing", label: "Billing" }]
-      : [{ href: "/portal/finance", label: "Finance" }]),
-    { href: "/portal/notifications", label: "Notifications" },
+      ? [{ href: "/portal/billing", label: "Billing", icon: "billing" }]
+      : [{ href: "/portal/finance", label: "Finance", icon: "finance" }]),
+    { href: "/portal/notifications", label: "Notifications", icon: "notifications" },
   ];
 
   if (user.role === "lucien_admin") {
-    navItems.splice(2, 0, { href: "/portal/inquiries", label: "Inquiries" });
-    navItems.push({ href: "/portal/admin/orgs", label: "Admin: Orgs" });
-    navItems.push({ href: "/portal/admin/users", label: "Admin: Users" });
+    navItems.splice(2, 0, {
+      href: "/portal/inquiries",
+      label: "Inquiries",
+      icon: "inquiries",
+    });
+    navItems.push({
+      href: "/portal/admin/orgs",
+      label: "Admin: Orgs",
+      icon: "orgs",
+    });
+    navItems.push({
+      href: "/portal/admin/users",
+      label: "Admin: Users",
+      icon: "users",
+    });
+    navItems.push({
+      href: "/portal/admin/danger-zone",
+      label: "Admin: Danger",
+      icon: "danger",
+    });
   }
 
   return (
@@ -58,6 +84,14 @@ export default async function PortalLayout({
       userEmail={user.email}
       userRole={user.role}
       unreadNotifications={unreadNotifications}
+      recentNotifications={recentNotifications.map((item) => ({
+        id: item.id,
+        type: item.type,
+        title: item.title,
+        body: item.body,
+        createdAt: item.createdAt.toISOString(),
+        readAt: item.readAt ? item.readAt.toISOString() : null,
+      }))}
       requiresOnboarding={user.role.startsWith("org_") && !user.onboardedAt}
     >
       {children}

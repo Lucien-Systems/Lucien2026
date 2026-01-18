@@ -8,6 +8,7 @@ import {
   webPageSchema,
 } from "@/lib/seo";
 import { SystemMapClient } from "@/components/SystemMapClient";
+import { IconStatic } from "@/components/icons/IconStatic";
 
 export const metadata = buildPageMetadata({
   title: "Systems Thinking for Mission-Critical Technology",
@@ -82,17 +83,24 @@ export default function Home() {
             </div>
             <div className="grid gap-4 md:grid-cols-4">
               {[
-                "Enterprise",
-                "Defense & Security",
-                "Public Sector",
-                "Technology Partners",
+                { label: "Enterprise", icon: "architecture" },
+                { label: "Defense & Security", icon: "security" },
+                { label: "Public Sector", icon: "governance" },
+                { label: "Technology Partners", icon: "integration" },
               ].map((item) => (
                 <MotionIn
-                  key={item}
+                  key={item.label}
                   hover
                   className="rounded-2xl border border-line/80 bg-soft p-5 text-sm text-slate transition hover:border-slate"
                 >
-                  {item}
+                  <div className="flex items-center gap-2">
+                    <IconStatic
+                      name={item.icon}
+                      size={16}
+                      className="text-slate"
+                    />
+                    {item.label}
+                  </div>
                 </MotionIn>
               ))}
             </div>
@@ -115,15 +123,21 @@ export default function Home() {
               {[
                 {
                   title: "Resilience uplift",
-                  detail: "Reduced mission downtime exposure by 42% across a multi-site network.",
+                  detail:
+                    "Reduced mission downtime exposure by 42% across a multi-site network.",
+                  icon: "resilience",
                 },
                 {
                   title: "Secure integration",
-                  detail: "Unified six data sources into a controlled fusion layer in 10 weeks.",
+                  detail:
+                    "Unified six data sources into a controlled fusion layer in 10 weeks.",
+                  icon: "integration",
                 },
                 {
                   title: "Operational speed",
-                  detail: "Cut decision latency by 31% for logistics command workflows.",
+                  detail:
+                    "Cut decision latency by 31% for logistics command workflows.",
+                  icon: "performance",
                 },
               ].map((item) => (
                 <MotionIn
@@ -131,9 +145,12 @@ export default function Home() {
                   hover
                   className="rounded-2xl border border-line/80 bg-soft p-6 transition hover:border-slate"
                 >
-                  <h3 className="text-lg font-semibold text-ash">
-                    {item.title}
-                  </h3>
+                  <div className="flex items-center gap-2 text-slate">
+                    <IconStatic name={item.icon} size={18} />
+                    <h3 className="text-lg font-semibold text-ash">
+                      {item.title}
+                    </h3>
+                  </div>
                   <p className="mt-3 text-sm text-muted">{item.detail}</p>
                 </MotionIn>
               ))}

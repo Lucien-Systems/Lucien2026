@@ -5,6 +5,7 @@ import { formatDateShort } from "@/lib/format";
 import { requireLucienStaff, requirePortalSession } from "@/lib/portal";
 import { logAuditEvent } from "@/lib/audit";
 import { createNotifications } from "@/lib/notifications";
+import { StatusBadge } from "@/components/portal/StatusBadge";
 
 const parseDate = (value?: string | null) => {
   if (!value) return null;
@@ -233,9 +234,16 @@ export default async function FinancePage() {
                 key={invoice.id}
                 className="rounded-xl border border-line/80 bg-ink px-4 py-3"
               >
-                <div className="text-ash">
-                  {invoice.invoiceNumber ?? "Invoice"} · {invoice.currency}
-                  {invoice.amountEUR ? ` ${invoice.amountEUR.toLocaleString("en-GB")}` : ""}
+                <div className="flex flex-wrap items-center gap-2 text-ash">
+                  <span>
+                    {invoice.invoiceNumber ?? "Invoice"} · {invoice.currency}
+                    {invoice.amountEUR
+                      ? ` ${invoice.amountEUR.toLocaleString("en-GB")}`
+                      : ""}
+                  </span>
+                  {(invoice.issueDate || invoice.paidAt) && (
+                    <StatusBadge label="Locked" icon="locked" />
+                  )}
                 </div>
                 <div className="mt-2 text-xs text-slate">
                   {invoice.engagement?.title ?? "Engagement"} · Issued{" "}

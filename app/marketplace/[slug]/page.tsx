@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { services } from "@/content/services";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
+import { IconStatic } from "@/components/icons/IconStatic";
+import type { IconName } from "@/components/icons/iconMap";
 import {
   buildPageMetadata,
   breadcrumbSchema,
@@ -79,6 +81,12 @@ export default async function ServiceDetailPage({
     : "";
   const marketplaceHref = query ? `/marketplace?${query}` : "/marketplace";
   const requestScopeHref = `/request-scope?service=${service.slug}&mode=${service.defaultMode}`;
+  const deliveryModeIcon: IconName =
+    service.defaultMode === "hybrid"
+      ? "hybrid"
+      : service.defaultMode === "on-site"
+        ? "onsite"
+        : "remote";
   const inputsRequired = service.inputsRequired.some((item) =>
     item.toLowerCase().includes("decision owner"),
   )
@@ -154,11 +162,21 @@ export default async function ServiceDetailPage({
             <div className="grid gap-3 rounded-2xl border border-line/80 bg-soft p-4 text-xs uppercase tracking-[0.2em] text-slate md:grid-cols-3">
               <div className="flex flex-col gap-2">
                 <span className="text-muted">Duration</span>
-                <span className="text-ash">{formatDurationRange(service)}</span>
+                <span className="inline-flex items-center gap-2 text-ash">
+                  <IconStatic name="duration" size={16} className="text-slate" />
+                  {formatDurationRange(service)}
+                </span>
               </div>
               <div className="flex flex-col gap-2">
                 <span className="text-muted">Delivery mode</span>
-                <span className="text-ash">{service.defaultMode}</span>
+                <span className="inline-flex items-center gap-2 text-ash">
+                  <IconStatic
+                    name={deliveryModeIcon}
+                    size={16}
+                    className="text-slate"
+                  />
+                  {service.defaultMode}
+                </span>
               </div>
               <div className="flex flex-col gap-2">
                 <span className="text-muted">Project range</span>
@@ -191,7 +209,8 @@ export default async function ServiceDetailPage({
               </p>
             </div>
             <div className="rounded-2xl border border-line/80 bg-soft p-4">
-              <h2 className="text-xs uppercase tracking-[0.2em] text-slate">
+              <h2 className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-slate">
+                <IconStatic name="process" size={16} className="text-slate" />
                 What happens next
               </h2>
               <ol className="mt-4 space-y-2 text-sm text-muted">
@@ -209,7 +228,8 @@ export default async function ServiceDetailPage({
         <div className="mt-12 space-y-10">
           <MotionIn className="grid gap-6 md:grid-cols-2">
             <div className="rounded-2xl border border-line/80 bg-soft p-6">
-              <h2 className="text-sm uppercase tracking-[0.2em] text-slate">
+              <h2 className="flex items-center gap-2 text-sm uppercase tracking-[0.2em] text-slate">
+                <IconStatic name="fit" size={18} className="text-slate" />
                 Best for
               </h2>
               <ul className="mt-4 space-y-2 text-sm text-muted">
@@ -222,7 +242,8 @@ export default async function ServiceDetailPage({
               </ul>
             </div>
             <div className="rounded-2xl border border-line/80 bg-soft p-6">
-              <h2 className="text-sm uppercase tracking-[0.2em] text-slate">
+              <h2 className="flex items-center gap-2 text-sm uppercase tracking-[0.2em] text-slate">
+                <IconStatic name="fit" size={18} className="text-slate" />
                 Not for
               </h2>
               <ul className="mt-4 space-y-2 text-sm text-muted">
@@ -237,7 +258,10 @@ export default async function ServiceDetailPage({
           </MotionIn>
 
           <MotionIn className="space-y-4">
-            <h2 className="text-xl font-semibold text-ash">Expected outcomes</h2>
+            <h2 className="flex items-center gap-2 text-xl font-semibold text-ash">
+              <IconStatic name="outcomes" size={18} className="text-slate" />
+              Expected outcomes
+            </h2>
             <p className="text-sm text-muted">{service.problemStatement}</p>
             <ul className="space-y-2 text-sm text-muted">
               {service.outcomes.map((item) => (
@@ -264,7 +288,8 @@ export default async function ServiceDetailPage({
           </MotionIn>
 
           <MotionIn className="space-y-4">
-            <h2 className="text-xl font-semibold text-ash">
+            <h2 className="flex items-center gap-2 text-xl font-semibold text-ash">
+              <IconStatic name="deliverables" size={18} className="text-slate" />
               Artifacts you receive
             </h2>
             <ul className="space-y-2 text-sm text-muted">
@@ -276,7 +301,12 @@ export default async function ServiceDetailPage({
               ))}
             </ul>
             <div className="rounded-2xl border border-line/80 bg-soft p-4">
-              <h3 className="text-sm uppercase tracking-[0.2em] text-slate">
+              <h3 className="flex items-center gap-2 text-sm uppercase tracking-[0.2em] text-slate">
+                <IconStatic
+                  name="definitionDone"
+                  size={16}
+                  className="text-slate"
+                />
                 Definition of done
               </h3>
               <ul className="mt-4 space-y-2 text-sm text-muted">
@@ -291,7 +321,10 @@ export default async function ServiceDetailPage({
           </MotionIn>
 
           <MotionIn className="space-y-4">
-            <h2 className="text-xl font-semibold text-ash">Process</h2>
+            <h2 className="flex items-center gap-2 text-xl font-semibold text-ash">
+              <IconStatic name="process" size={18} className="text-slate" />
+              Process
+            </h2>
             <ol className="space-y-3 text-sm text-muted">
               {service.processSteps.map((step, index) => (
                 <li key={step} className="flex gap-4">
@@ -303,7 +336,8 @@ export default async function ServiceDetailPage({
           </MotionIn>
 
           <MotionIn className="space-y-4">
-            <h2 className="text-xl font-semibold text-ash">
+            <h2 className="flex items-center gap-2 text-xl font-semibold text-ash">
+              <IconStatic name="inputs" size={18} className="text-slate" />
               What we need to start
             </h2>
             <ul className="space-y-2 text-sm text-muted">
@@ -318,11 +352,15 @@ export default async function ServiceDetailPage({
 
           <MotionIn className="space-y-6 rounded-2xl border border-line/80 bg-soft p-6">
             <div className="space-y-2">
-              <h2 className="text-xl font-semibold text-ash">
+              <h2 className="flex items-center gap-2 text-xl font-semibold text-ash">
+                <IconStatic name="pricing" size={18} className="text-slate" />
                 Pricing & duration
               </h2>
               <p className="text-sm text-muted">
-                Duration: {formatDurationRange(service)}
+                <span className="inline-flex items-center gap-2">
+                  <IconStatic name="duration" size={16} className="text-slate" />
+                  Duration: {formatDurationRange(service)}
+                </span>
               </p>
               <p className="text-sm text-muted">
                 Project range: {formatProjectRange(service)}
@@ -394,7 +432,8 @@ export default async function ServiceDetailPage({
           </MotionIn>
 
           <MotionIn className="space-y-4 rounded-2xl border border-line/80 bg-soft p-6">
-            <h2 className="text-lg font-semibold text-ash">
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-ash">
+              <IconStatic name="security" size={18} className="text-slate" />
               Security & confidentiality
             </h2>
             <p className="text-sm text-muted">{service.securityNote}</p>
@@ -415,7 +454,10 @@ export default async function ServiceDetailPage({
           </MotionIn>
 
           <MotionIn className="space-y-4 rounded-2xl border border-line/80 bg-soft p-6">
-            <h2 className="text-lg font-semibold text-ash">FAQ</h2>
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-ash">
+              <IconStatic name="faq" size={18} className="text-slate" />
+              FAQ
+            </h2>
             <div className="space-y-4 text-sm text-muted">
               {service.faq.map((item) => (
                 <div key={item.question}>

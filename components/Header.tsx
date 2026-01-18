@@ -5,18 +5,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { LogIn } from "lucide-react";
 import { brand } from "@/lib/brand";
 import { LoginForm } from "@/components/LoginForm";
+import { Icon } from "@/components/icons/Icon";
 
 const navItems = [
-  { href: "/marketplace", label: "Marketplace" },
-  { href: "/how-we-work", label: "How We Work" },
-  { href: "/security", label: "Security" },
-  { href: "/about", label: "About" },
-  { href: "/insights", label: "Insights" },
-  { href: "/legal", label: "Legal" },
-  { href: "/contact", label: "Contact" },
+  { href: "/marketplace", label: "Marketplace", icon: "marketplace" },
+  { href: "/how-we-work", label: "How We Work", icon: "how" },
+  { href: "/security", label: "Security", icon: "security" },
+  { href: "/about", label: "About", icon: "about" },
+  { href: "/insights", label: "Insights", icon: "insights" },
+  { href: "/legal", label: "Legal", icon: "legal" },
+  { href: "/contact", label: "Contact", icon: "contact" },
 ];
 
 type HeaderProps = {
@@ -272,13 +272,14 @@ export function Header({ devLoginEmails = [] }: HeaderProps) {
             aria-label="Open portal login"
             className="btn-animate btn-secondary inline-flex items-center justify-center rounded-full p-2"
           >
-            <LogIn className="h-4 w-4" aria-hidden="true" />
+            <Icon name="login" size={16} className="text-ash" />
           </button>
           <Link
             href="/request-scope"
-            className="btn-animate btn-secondary rounded-full px-4 py-2 text-xs uppercase tracking-[0.2em]"
+            className="btn-animate btn-secondary inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs uppercase tracking-[0.2em]"
             onClick={handleNavClick}
           >
+            <Icon name="requestScope" size={16} className="text-ash" />
             Request scope
           </Link>
         </div>
@@ -345,9 +346,10 @@ export function Header({ devLoginEmails = [] }: HeaderProps) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="py-3 text-sm uppercase tracking-[0.2em] text-ash"
+                    className="inline-flex items-center gap-3 py-3 text-sm uppercase tracking-[0.2em] text-ash"
                     onClick={handleNavClick}
                   >
+                    <Icon name={item.icon} size={16} className="text-muted" />
                     {item.label}
                   </Link>
                 ))}
@@ -358,14 +360,15 @@ export function Header({ devLoginEmails = [] }: HeaderProps) {
                   onClick={openLogin}
                   className="btn-animate btn-secondary inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-xs uppercase tracking-[0.2em]"
                 >
-                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                  <Icon name="login" size={16} className="text-ash" />
                   Portal login
                 </button>
                 <Link
                   href="/request-scope"
-                  className="btn-animate btn-secondary inline-flex w-full justify-center rounded-full px-4 py-3 text-xs uppercase tracking-[0.2em]"
+                  className="btn-animate btn-secondary inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-xs uppercase tracking-[0.2em]"
                   onClick={handleNavClick}
                 >
+                  <Icon name="requestScope" size={16} className="text-ash" />
                   Request scope
                 </Link>
                 <p className="text-xs text-muted">

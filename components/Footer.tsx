@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { brand } from "@/lib/brand";
+import { Icon } from "@/components/icons/Icon";
+import type { IconName } from "@/components/icons/iconMap";
 
 const footerLinks = [
   { href: "/marketplace", label: "Marketplace" },
@@ -13,6 +15,11 @@ const footerLinks = [
   { href: "/procurement", label: "Procurement" },
   { href: "/legal", label: "Legal" },
 ];
+
+const footerIcons: Record<string, IconName | undefined> = {
+  Security: "security",
+  Legal: "legal",
+};
 
 export function Footer() {
   const pathname = usePathname();
@@ -42,7 +49,18 @@ export function Footer() {
                 href={link.href}
                 className="transition hover:text-ash"
               >
-                {link.label}
+                <span className="inline-flex items-center gap-2">
+                  {footerIcons[link.label] && (
+                    <Icon
+                      name={footerIcons[link.label] as IconName}
+                      size={16}
+                      strokeWidth={1.25}
+                      className="text-slate"
+                      entrance={false}
+                    />
+                  )}
+                  {link.label}
+                </span>
               </Link>
             ))}
             <Link href="/contact" className="transition hover:text-ash">

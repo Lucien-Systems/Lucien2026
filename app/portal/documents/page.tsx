@@ -3,6 +3,8 @@ import type { DocumentCategory } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { formatBytes, formatDateShort } from "@/lib/format";
 import { getOrgScope, requirePortalSession } from "@/lib/portal";
+import { ArchiveDocumentButton } from "@/components/portal/ArchiveDocumentButton";
+import { IconStatic } from "@/components/icons/IconStatic";
 
 const categories = [
   "all",
@@ -20,11 +22,12 @@ const categories = [
 export default async function DocumentListPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string | string[] }>;
+  searchParams: Promise<{ category?: string | string[]; archived?: string }>;
 }) {
   const resolvedSearchParams = await searchParams;
   const session = await requirePortalSession();
   const scope = getOrgScope(session.user.role, session.user.orgId);
+  const showArchived = resolvedSearchParams.archived === "1";
   const categoryParam = Array.isArray(resolvedSearchParams.category)
     ? resolvedSearchParams.category[0]
     : resolvedSearchParams.category;
@@ -41,6 +44,7 @@ export default async function DocumentListPage({
     where: {
       ...scope,
       ...categoryFilter,
+      ...(showArchived ? {} : { archivedAt: null }),
     },
     orderBy: { createdAt: "desc" },
     include: { engagement: true },
@@ -76,6 +80,21 @@ export default async function DocumentListPage({
             {item}
           </Link>
         ))}
+        <Link
+          href={
+            showArchived
+              ? `/portal/documents${category !== "all" ? `?category=${category}` : ""}`
+              : `/portal/documents?${new URLSearchParams({
+                  ...(category !== "all" ? { category } : {}),
+                  archived: "1",
+                }).toString()}`
+          }
+          className={`rounded-full border px-3 py-1 transition ${
+            showArchived ? "border-slate text-ash" : "border-line text-slate"
+          }`}
+        >
+          {showArchived ? "Hide archived" : "Show archived"}
+        </Link>
       </div>
 
       {documents.length === 0 ? (
@@ -90,10 +109,17 @@ export default async function DocumentListPage({
               className="card-animate flex flex-col gap-3 rounded-2xl border border-line/80 bg-soft p-5 transition hover:border-slate md:flex-row md:items-center md:justify-between"
             >
               <div>
-                <div className="text-lg font-semibold text-ash">{doc.name}</div>
+                <div className="text-lg font-semibold text-ash">
+                  {doc.label ?? doc.name}
+                </div>
                 <div className="text-xs text-slate">
                   {doc.engagement?.title ?? "Document"} · {doc.category}
                 </div>
+                {doc.archivedAt && (
+                  <div className="mt-1 text-[0.65rem] uppercase tracking-[0.2em] text-slate">
+                    Archived
+                  </div>
+                )}
               </div>
               <div className="flex flex-wrap items-center gap-3 text-xs uppercase tracking-[0.2em] text-slate">
                 <span className="rounded-full border border-line px-3 py-1">
@@ -104,10 +130,14 @@ export default async function DocumentListPage({
                 </span>
                 <Link
                   href={`/api/portal/documents/${doc.id}/download`}
-                  className="btn-animate btn-secondary rounded-full px-4 py-2 text-xs uppercase tracking-[0.2em]"
+                  className="btn-animate btn-secondary inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs uppercase tracking-[0.2em]"
                 >
+                  <IconStatic name="download" size={16} className="text-ash" />
                   Download
                 </Link>
+                {session.user.role === "lucien_admin" && !doc.archivedAt && (
+                  <ArchiveDocumentButton documentId={doc.id} />
+                )}
               </div>
             </div>
           ))}

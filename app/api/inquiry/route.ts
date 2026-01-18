@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createHash } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { services } from "@/content/services";
 import { getClientIp, rateLimit } from "@/lib/rateLimit";
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const requestId = crypto.randomUUID();
+    const requestId = randomUUID();
     const responseBody = {
       ok: true,
       id: requestId,
@@ -46,13 +46,15 @@ export async function POST(request: Request) {
       return NextResponse.json(responseBody, { status: 202 });
     }
 
-    const clientKey = getClientIp(request);
-    const limited = rateLimit(`inquiry:${clientKey}`, {
-      windowMs: rateLimitWindowMs,
-      max: rateLimitMax,
-    });
-    if (!limited.allowed) {
-      return NextResponse.json({ ok: false }, { status: 429 });
+    if (process.env.NODE_ENV === "production") {
+      const clientKey = getClientIp(request);
+      const limited = rateLimit(`inquiry:${clientKey}`, {
+        windowMs: rateLimitWindowMs,
+        max: rateLimitMax,
+      });
+      if (!limited.allowed) {
+        return NextResponse.json({ ok: false }, { status: 429 });
+      }
     }
 
     const serviceSlug = result.data.serviceSlug;
