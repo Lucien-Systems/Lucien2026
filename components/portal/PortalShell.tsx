@@ -173,20 +173,18 @@ export function PortalShell({
               <Link
                 key={item.href}
                 href={item.href}
-                className="block rounded-lg px-3 py-2 transition hover:bg-soft hover:text-ash"
+                className="flex min-w-0 items-center gap-2 rounded-lg px-3 py-2 transition hover:bg-soft hover:text-ash"
               >
-                <span className="inline-flex items-center gap-2">
-                  {item.icon && (
-                    <Icon
-                      name={item.icon}
-                      size={16}
-                      strokeWidth={1.25}
-                      className="text-slate"
-                      entrance={false}
-                    />
-                  )}
-                  {item.label}
-                </span>
+                {item.icon && (
+                  <Icon
+                    name={item.icon}
+                    size={16}
+                    strokeWidth={1.25}
+                    className="text-slate"
+                    entrance={false}
+                  />
+                )}
+                <span className="truncate">{item.label}</span>
               </Link>
             ))}
           </div>
@@ -342,20 +340,18 @@ export function PortalShell({
                   href={item.href}
                   ref={index === 0 ? firstLinkRef : null}
                   onClick={() => setMenuOpen(false)}
-                  className="block rounded-lg px-3 py-3 transition hover:bg-soft hover:text-ash"
+                  className="flex min-w-0 items-center gap-2 rounded-lg px-3 py-3 transition hover:bg-soft hover:text-ash"
                 >
-                  <span className="inline-flex items-center gap-2">
-                    {item.icon && (
-                      <Icon
-                        name={item.icon}
-                        size={16}
-                        strokeWidth={1.25}
-                        className="text-slate"
-                        entrance={false}
-                      />
-                    )}
-                    {item.label}
-                  </span>
+                  {item.icon && (
+                    <Icon
+                      name={item.icon}
+                      size={16}
+                      strokeWidth={1.25}
+                      className="text-slate"
+                      entrance={false}
+                    />
+                  )}
+                  <span className="truncate">{item.label}</span>
                 </Link>
               ))}
             </div>

@@ -68,8 +68,4 @@ Cloudflare Pages automaticky vytváří unikátní URL pro každý nový pull re
 
 ## Poznámka k schématu databáze
 
-Repozitář obsahuje dva soubory se schématem:
-- `schema.prisma`: Používá `provider = "sqlite"`, ideální pro lokální vývoj.
-- `schema.postgres.prisma`: Používá `provider = "postgresql"`.
-
-Před nasazením na Cloudflare je nutné zajistit, že se pro produkční build použije schéma pro PostgreSQL. Obvykle se to řeší skriptem v `package.json`, který před `npm run build` přepíše `schema.prisma` obsahem z `schema.postgres.prisma`.
+Repozitář používá jedno Prisma schéma (`schema.prisma`) s `provider = "postgresql"` pro lokální vývoj i produkci.

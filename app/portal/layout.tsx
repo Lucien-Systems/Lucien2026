@@ -46,9 +46,9 @@ export default async function PortalLayout({
       icon: "engagements",
     },
     {
-      href: "/portal/delivery",
-      label: "Delivery",
-      icon: "delivery",
+      href: "/portal/hr",
+      label: "HR",
+      icon: "users",
     },
     {
       href: "/portal/change-requests",
@@ -84,7 +84,7 @@ export default async function PortalLayout({
   });
 
   if (user.role === "lucien_admin") {
-    navItems.splice(2, 0, {
+    navItems.splice(1, 0, {
       href: "/portal/inquiries",
       label: "Inquiries",
       icon: "inquiries",

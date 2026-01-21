@@ -1,7 +1,7 @@
 # STATUS
 
 ## DONE
-- Implemented Prisma schemas for SQLite (local) + Postgres (prod) with seed data (10 services, 2 customers, 4 orders, inquiries).
+- Implemented Prisma schema for PostgreSQL with seed data (10 services, 2 customers, 4 orders, inquiries).
 - Added Stripe Checkout flow, webhook handler, success + receipt pages with signed token validation.
 - Expanded marketplace monetization (pricing labels, deposit vs quote CTAs, compare list, procurement-ready block, fallback to inquiry).
 - Built legal/compliance hub + pages and wired legal links in header/footer with compliance footer line.
@@ -66,9 +66,14 @@
 - `@vercel/analytics` + `@vercel/speed-insights`: optional production analytics when `VERCEL=1`.
 - `@playwright/test`: e2e smoke test for navigation regressions.
 - `jszip`: engagement dossier export packaging.
+- `better-sqlite3`: one-time SQLite → Postgres data import for local migration.
 
 ## Run instructions
 - `npm install`
+- `npm run db:up`
+- `npm run db:migrate`
+- `npm run db:seed`
+- `npm run db:import` (optional, imports `dev.db` into Postgres)
 - `npm run dev`
 - `npm run build`
 - `npm run lint`
@@ -88,7 +93,8 @@
 - If `ENABLE_DOSSIER_EXPORT=true`, export a dossier from an engagement detail page.
 
 ## Env vars
-- `DATABASE_URL` (local: `file:./dev.db`; prod: Postgres URL)
+- `DATABASE_URL` (local: Postgres URL)
+- `SQLITE_DB_PATH` (optional path to `dev.db` for import)
 - `NEXTAUTH_SECRET`
 - `NEXTAUTH_URL`
 - `EMAIL_SERVER` (SMTP connection string)
@@ -168,7 +174,6 @@
 - lib/prisma.ts
 - lib/receipt.ts
 - prisma/schema.prisma
-- prisma/schema.postgres.prisma
 - prisma/seed.js
 - prisma/migrations/migration_lock.toml
 - prisma/migrations/20260114221000_init/migration.sql

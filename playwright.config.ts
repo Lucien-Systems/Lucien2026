@@ -1,6 +1,4 @@
 import { defineConfig } from "@playwright/test";
-import path from "path";
-
 export default defineConfig({
   testDir: "./tests",
   timeout: 60000,
@@ -15,7 +13,9 @@ export default defineConfig({
     env: {
       DATABASE_URL:
         process.env.DATABASE_URL ??
-        `file:${path.resolve(process.cwd(), "dev.db")}`,
+        `postgresql://lucien:lucien_dev@localhost:${
+          process.env.LUCien_PG_PORT ?? "5433"
+        }/lucien_dev?schema=public`,
       NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET ?? "dev-secret",
       NEXTAUTH_URL: "http://localhost:3000",
       DEV_LOGIN_EMAIL:

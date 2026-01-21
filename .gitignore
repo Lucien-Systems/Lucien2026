@@ -26,6 +26,9 @@
 *.db
 /.local-storage
 .tmp-schema.sql
+dev.db.backup.*
+docker-compose.yml.backup.*
+social-media-bot/
 
 # debug
 npm-debug.log*
@@ -35,6 +38,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel

@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -178,6 +178,7 @@ model User {
   engagementMembers EngagementMember[]
   timeEntries TimeEntry[]
   ownedDeliveryTasks DeliveryTask[] @relation("DeliveryTaskOwner")
+  approvedTimeEntries TimeEntry[] @relation("TimeEntryApprover")
 
   @@index([orgId])
 }
@@ -326,6 +327,8 @@ model EngagementMember {
   userId       String
   roleTitle    String
   allocationHours Int?
+  rateHourly   Float?
+  clientVisible Boolean @default(true)
   startDate    DateTime?
   endDate      DateTime?
   createdAt    DateTime @default(now())
@@ -350,10 +353,13 @@ model TimeEntry {
   roleTitle    String?
   note         String?
   createdAt    DateTime @default(now())
+  approvedAt   DateTime?
+  approvedByUserId String?
 
   org        Org        @relation(fields: [orgId], references: [id])
   engagement Engagement @relation(fields: [engagementId], references: [id])
   user       User       @relation(fields: [userId], references: [id])
+  approvedBy User?      @relation("TimeEntryApprover", fields: [approvedByUserId], references: [id])
 
   @@index([orgId])
   @@index([engagementId])

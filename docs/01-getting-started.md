@@ -10,6 +10,7 @@ Před zahájením instalace se ujistěte, že máte na svém systému nainstalov
 - **npm**: (obvykle se instaluje s Node.js). Tento projekt používá `npm` pro správu závislostí.
 - **Git**: Pro klonování repozitáře.
 - **PostgreSQL**: Aktivní a běžící instance PostgreSQL databáze.
+- **Docker + Docker Compose**: Doporučeno pro lokální PostgreSQL.
 
 ## 2. Instalace
 
@@ -22,6 +23,14 @@ cd <NAZEV_SLOZKY_PROJEKTU>
 
 # 2. Instalujte všechny potřebné závislosti
 npm install
+```
+
+## 2.5 Spuštění lokální PostgreSQL (Docker)
+
+V repozitáři je připravený `docker-compose.yml` s PostgreSQL 16:
+
+```bash
+docker compose up -d
 ```
 
 ## 3. Konfigurace prostředí
@@ -41,7 +50,8 @@ touch .env.local
 # -----------------------------------------------------------------------------
 # Připojovací řetězec k vaší lokální PostgreSQL databázi.
 # Formát: postgresql://<UZIVATEL>:<HESLO>@<HOST>:<PORT>/<NAZEV_DB>
-DATABASE_URL="postgresql://user:password@localhost:5432/lucien_dev"
+LUCien_PG_PORT=5433
+DATABASE_URL="postgresql://user:password@localhost:${LUCien_PG_PORT}/lucien_dev?schema=public"
 
 # -----------------------------------------------------------------------------
 # AUTENTIZACE (NextAuth.js)
@@ -81,6 +91,12 @@ Tento příkaz:
 1. Vytvoří databázi, pokud neexistuje.
 2. Aplikuje všechny existující migrace ze složky `/prisma/migrations`.
 3. Vygeneruje klienta Prisma pro TypeScript.
+
+Pokud chcete zachovat lokální data ze SQLite (`dev.db`), spusťte import:
+
+```bash
+npm run db:import
+```
 
 ## 5. Spuštění aplikace
 
