@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { PortalShell } from "@/components/portal/PortalShell";
+import { PortalShell, type PortalNavItem } from "@/components/portal/PortalShell";
 import { requirePortalSession } from "@/lib/portal";
 import { prisma } from "@/lib/prisma";
 
@@ -38,21 +38,50 @@ export default async function PortalLayout({
     }),
   ]);
 
-  const navItems = [
+  const navItems: PortalNavItem[] = [
     { href: "/portal", label: "Dashboard", icon: "dashboard" },
-    { href: "/portal/engagements", label: "Engagements", icon: "engagements" },
+    {
+      href: "/portal/engagements",
+      label: "Engagements",
+      icon: "engagements",
+    },
+    {
+      href: "/portal/delivery",
+      label: "Delivery",
+      icon: "delivery",
+    },
     {
       href: "/portal/change-requests",
       label: "Change Requests",
       icon: "changeRequests",
     },
     { href: "/portal/scopes", label: "Scopes", icon: "scopes" },
-    { href: "/portal/documents", label: "Documents", icon: "documents" },
-    ...(user.role.startsWith("org_")
-      ? [{ href: "/portal/billing", label: "Billing", icon: "billing" }]
-      : [{ href: "/portal/finance", label: "Finance", icon: "finance" }]),
-    { href: "/portal/notifications", label: "Notifications", icon: "notifications" },
+    {
+      href: "/portal/documents",
+      label: "Documents",
+      icon: "documents",
+    },
   ];
+
+  if (user.role.startsWith("org_")) {
+    navItems.push({
+      href: "/portal/billing",
+      label: "Billing",
+      icon: "billing",
+    });
+  } else {
+    navItems.push({
+      href: "/portal/finance",
+      label: "Finance",
+      icon: "finance",
+    });
+  }
+
+  navItems.push({
+    href: "/portal/notifications",
+    label: "Notifications",
+    icon: "notifications",
+  });
 
   if (user.role === "lucien_admin") {
     navItems.splice(2, 0, {

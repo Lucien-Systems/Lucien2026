@@ -110,10 +110,10 @@ async function main() {
 
   const internalOrg = await prisma.org.upsert({
     where: { name: "Lucien Internal" },
-    update: { domain: "lucien.ai" },
+    update: { domain: "lucien.technology" },
     create: {
       name: "Lucien Internal",
-      domain: "lucien.ai",
+      domain: "lucien.technology",
     },
   });
 
@@ -126,7 +126,7 @@ async function main() {
     },
   });
 
-  const adminEmail = (process.env.ADMIN_EMAIL || "admin@lucien.ai").toLowerCase();
+  const adminEmail = (process.env.ADMIN_EMAIL || "admin@lucien.technology").toLowerCase();
 
   const adminUser = await prisma.user.upsert({
     where: { email: adminEmail },
@@ -144,10 +144,10 @@ async function main() {
 
   if (process.env.NODE_ENV !== "production") {
     await prisma.user.upsert({
-      where: { email: "ops@lucien.ai" },
+      where: { email: "ops@lucien.technology" },
       update: { role: "lucien_operator", orgId: internalOrg.id },
       create: {
-        email: "ops@lucien.ai",
+        email: "ops@lucien.technology",
         name: "Lucien Operator",
         role: "lucien_operator",
         orgId: internalOrg.id,
@@ -364,7 +364,7 @@ async function main() {
         orgId: internalOrg.id,
         organization: "Lucien Internal",
         role: "Delivery Lead",
-        contactEmail: "ops@lucien.ai",
+        contactEmail: "ops@lucien.technology",
         emailHash: emailHashA,
         serviceSlug: "system-architecture-assessment",
         timeframe: "Immediate",
@@ -504,6 +504,103 @@ async function main() {
             orgId: clientOrg.id,
             engagementId: engagement.id,
             title: "Risk and dependency register",
+            status: "draft",
+          },
+        ],
+      });
+    }
+
+    const existingMembers = await prisma.engagementMember.findMany({
+      where: { engagementId: engagement.id },
+    });
+    if (existingMembers.length === 0) {
+      await prisma.engagementMember.createMany({
+        data: [
+          {
+            orgId: clientOrg.id,
+            engagementId: engagement.id,
+            userId: adminUser.id,
+            roleTitle: "Engagement lead",
+            allocationHours: 20,
+          },
+          ...(clientUser
+            ? [
+                {
+                  orgId: clientOrg.id,
+                  engagementId: engagement.id,
+                  userId: clientUser.id,
+                  roleTitle: "Client sponsor",
+                  allocationHours: 6,
+                },
+              ]
+            : []),
+        ],
+      });
+    }
+
+    const existingTasks = await prisma.deliveryTask.findMany({
+      where: { engagementId: engagement.id },
+    });
+    if (existingTasks.length === 0) {
+      await prisma.deliveryTask.createMany({
+        data: [
+          {
+            orgId: clientOrg.id,
+            engagementId: engagement.id,
+            title: "Confirm access approvals and constraints",
+            status: "in_progress",
+            ownerId: adminUser.id,
+          },
+          {
+            orgId: clientOrg.id,
+            engagementId: engagement.id,
+            title: "Review baseline architecture brief",
+            status: "todo",
+            ownerId: clientUser?.id ?? null,
+          },
+        ],
+      });
+    }
+
+    const existingEntries = await prisma.timeEntry.findMany({
+      where: { engagementId: engagement.id },
+    });
+    if (existingEntries.length === 0) {
+      await prisma.timeEntry.createMany({
+        data: [
+          {
+            orgId: clientOrg.id,
+            engagementId: engagement.id,
+            userId: adminUser.id,
+            entryDate: new Date(),
+            hours: 6.5,
+            roleTitle: "Engagement lead",
+            note: "Scope alignment and control boundary review.",
+          },
+        ],
+      });
+    }
+
+    const existingTerms = await prisma.engagementTerm.findMany({
+      where: { engagementId: engagement.id },
+    });
+    if (existingTerms.length === 0) {
+      await prisma.engagementTerm.createMany({
+        data: [
+          {
+            orgId: clientOrg.id,
+            engagementId: engagement.id,
+            title: "Scope terms",
+            summary:
+              "Delivery constrained to agreed interfaces, acceptance criteria, and security posture.",
+            status: "active",
+          },
+          {
+            orgId: clientOrg.id,
+            engagementId: engagement.id,
+            title: "Engagement cadence",
+            summary:
+              "Weekly checkpoints with monthly executive readouts and audit-ready notes.",
             status: "draft",
           },
         ],

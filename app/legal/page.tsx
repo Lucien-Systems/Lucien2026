@@ -4,6 +4,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { buildPageMetadata, breadcrumbSchema, webPageSchema } from "@/lib/seo";
 import { MotionIn } from "@/components/MotionIn";
 import { LegalCta } from "@/components/LegalCta";
+import { IconStatic } from "@/components/icons/IconStatic";
 
 export const metadata = buildPageMetadata({
   title: "Legal",
@@ -22,6 +23,16 @@ const legalLinks = [
   { href: "/procurement", label: "Procurement Guidance" },
 ];
 
+const legalIcons: Record<string, Parameters<typeof IconStatic>[0]["name"]> = {
+  "Terms of Use": "legal",
+  "Privacy Policy": "compliance",
+  "Cookie Notice": "controls",
+  "Responsible Use": "governance",
+  "Security Disclosure": "security",
+  "Export Controls": "controls",
+  "Procurement Guidance": "governance",
+};
+
 export default function LegalPage() {
   return (
     <>
@@ -38,7 +49,7 @@ export default function LegalPage() {
         id="legal-webpage"
         data={webPageSchema({ name: "Legal", path: "/legal" })}
       />
-      <section className="mx-auto w-full max-w-4xl px-6 pb-16 pt-12">
+      <section className="mx-auto w-full max-w-6xl px-6 pb-16 pt-16">
         <MotionIn className="space-y-8">
           <Breadcrumbs
             items={[
@@ -65,9 +76,16 @@ export default function LegalPage() {
             <Link
               key={item.href}
               href={item.href}
-              className="card-animate rounded-2xl border border-line/80 bg-soft p-6 text-sm text-slate transition hover:border-slate"
+              className="card-animate rounded-2xl border border-line/80 bg-soft p-5 text-sm text-slate transition hover:border-slate"
             >
-              {item.label}
+              <span className="inline-flex items-center gap-2">
+                <IconStatic
+                  name={legalIcons[item.label] ?? "legal"}
+                  size={16}
+                  className="text-slate"
+                />
+                {item.label}
+              </span>
             </Link>
           ))}
         </MotionIn>

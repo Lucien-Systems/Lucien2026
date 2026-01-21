@@ -8,6 +8,7 @@ import {
   webPageSchema,
 } from "@/lib/seo";
 import { MotionIn } from "@/components/MotionIn";
+import { IconStatic } from "@/components/icons/IconStatic";
 
 export const metadata = buildPageMetadata({
   title: "Security & Responsible Use",
@@ -30,6 +31,14 @@ const securityFaq = [
   },
 ];
 
+const securityTitleIcons: Record<string, Parameters<typeof IconStatic>[0]["name"]> =
+  {
+    "Confidentiality-first": "security",
+    "NDA availability": "compliance",
+    "Responsible use principles": "governance",
+    "Secure communication guidance": "controls",
+  };
+
 export default function SecurityPage() {
   return (
     <>
@@ -47,7 +56,7 @@ export default function SecurityPage() {
         data={webPageSchema({ name: "Security", path: "/security" })}
       />
       <JsonLd id="security-faq" data={faqSchema(securityFaq)} />
-      <section className="mx-auto w-full max-w-5xl px-6 pb-16 pt-12">
+      <section className="mx-auto w-full max-w-6xl px-6 pb-16 pt-16">
         <MotionIn className="space-y-8">
           <Breadcrumbs
             items={[
@@ -94,15 +103,27 @@ export default function SecurityPage() {
           ].map((item) => (
             <MotionIn
               key={item.title}
-              hover
-              className="card-animate rounded-2xl border border-line/80 bg-soft p-6 transition hover:border-slate"
+              className="surface-card rounded-2xl border border-line/80 bg-soft p-6"
             >
-              <h2 className="text-lg font-semibold text-ash">{item.title}</h2>
+              <h2 className="text-lg font-semibold text-ash">
+                {securityTitleIcons[item.title] ? (
+                  <span className="inline-flex items-center gap-2">
+                    <IconStatic
+                      name={securityTitleIcons[item.title]}
+                      size={16}
+                      className="text-slate"
+                    />
+                    {item.title}
+                  </span>
+                ) : (
+                  item.title
+                )}
+              </h2>
               <p className="mt-3 text-sm text-muted">{item.detail}</p>
             </MotionIn>
           ))}
         </MotionIn>
-        <MotionIn className="card-animate mt-10 rounded-2xl border border-line/80 bg-soft p-6">
+        <MotionIn className="surface-card mt-10 rounded-2xl border border-line/80 bg-soft p-6">
           <h2 className="text-xl font-semibold text-ash">
             Responsible use focus
           </h2>
@@ -124,7 +145,7 @@ export default function SecurityPage() {
             ))}
           </ul>
         </MotionIn>
-        <MotionIn className="card-animate mt-10 rounded-2xl border border-line/80 bg-soft p-6">
+        <MotionIn className="surface-card mt-10 rounded-2xl border border-line/80 bg-soft p-6">
           <h2 className="text-lg font-semibold text-ash">FAQ</h2>
           <div className="mt-4 space-y-4 text-sm text-muted">
             {securityFaq.map((item) => (
@@ -135,7 +156,7 @@ export default function SecurityPage() {
             ))}
           </div>
         </MotionIn>
-        <MotionIn className="card-animate mt-10 flex flex-col items-start justify-between gap-6 rounded-2xl border border-line/80 bg-soft p-6 md:flex-row md:items-center">
+        <MotionIn className="surface-card mt-10 flex flex-col items-start justify-between gap-6 rounded-2xl border border-line/80 bg-soft p-6 md:flex-row md:items-center">
           <div className="space-y-3">
             <h2 className="text-xl font-semibold text-ash">
               Start a secure inquiry

@@ -91,10 +91,7 @@ export default function MarketplacePage() {
                 engagement page confirms fit before you submit a scope request.
               </p>
             </div>
-            <MotionIn
-              hover
-              className="card-animate rounded-2xl border border-line/80 bg-soft p-6 transition hover:border-slate"
-            >
+            <MotionIn className="surface-card rounded-2xl border border-line/80 bg-soft p-6">
               <h3 className="text-sm uppercase tracking-[0.2em] text-slate">
                 Need direction
               </h3>

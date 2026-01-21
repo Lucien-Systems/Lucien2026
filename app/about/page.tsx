@@ -28,7 +28,7 @@ export default function AboutPage() {
         id="about-webpage"
         data={webPageSchema({ name: "About", path: "/about" })}
       />
-      <section className="mx-auto w-full max-w-5xl px-6 pb-16 pt-12">
+      <section className="mx-auto w-full max-w-6xl px-6 pb-16 pt-16">
         <MotionIn className="space-y-8">
           <Breadcrumbs
             items={[
@@ -74,15 +74,14 @@ export default function AboutPage() {
           ].map((item) => (
             <MotionIn
               key={item.title}
-              hover
-              className="card-animate rounded-2xl border border-line/80 bg-soft p-6 transition hover:border-slate"
+              className="surface-card rounded-2xl border border-line/80 bg-soft p-6"
             >
               <h2 className="text-lg font-semibold text-ash">{item.title}</h2>
               <p className="mt-3 text-sm text-muted">{item.detail}</p>
             </MotionIn>
           ))}
         </MotionIn>
-        <MotionIn className="card-animate mt-10 rounded-2xl border border-line/80 bg-soft p-6">
+        <MotionIn className="surface-card mt-10 rounded-2xl border border-line/80 bg-soft p-6">
           <h2 className="text-xl font-semibold text-ash">
             How we engage with teams
           </h2>
@@ -103,7 +102,7 @@ export default function AboutPage() {
             ))}
           </ul>
         </MotionIn>
-        <MotionIn className="card-animate mt-10 flex flex-col items-start justify-between gap-6 rounded-2xl border border-line/80 bg-soft p-6 md:flex-row md:items-center">
+        <MotionIn className="surface-card mt-10 flex flex-col items-start justify-between gap-6 rounded-2xl border border-line/80 bg-soft p-6 md:flex-row md:items-center">
           <div className="space-y-3">
             <h2 className="text-xl font-semibold text-ash">
               Ready for a scoped engagement

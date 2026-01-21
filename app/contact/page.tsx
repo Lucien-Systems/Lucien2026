@@ -4,6 +4,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { buildPageMetadata, breadcrumbSchema, webPageSchema } from "@/lib/seo";
 import { MotionIn } from "@/components/MotionIn";
+import { brand } from "@/lib/brand";
 
 export const metadata = buildPageMetadata({
   title: "Contact",
@@ -51,7 +52,7 @@ export default async function ContactPage({
         id="contact-webpage"
         data={webPageSchema({ name: "Contact", path: "/contact" })}
       />
-      <section className="mx-auto w-full max-w-5xl px-6 pb-16 pt-12">
+      <section className="mx-auto w-full max-w-6xl px-6 pb-16 pt-16">
         <MotionIn className="space-y-8">
           <Breadcrumbs
             items={[
@@ -73,7 +74,7 @@ export default async function ContactPage({
           </div>
         </MotionIn>
         <MotionIn className="mt-10 grid gap-4 md:grid-cols-2">
-          <div className="rounded-2xl border border-line/80 bg-soft p-6">
+          <div className="surface-card rounded-2xl border border-line/80 bg-soft p-6">
             <h2 className="text-lg font-semibold text-ash">
               Confidentiality-first
             </h2>
@@ -83,12 +84,12 @@ export default async function ContactPage({
             </p>
             <Link
               href="/security"
-              className="mt-4 inline-flex text-xs uppercase tracking-[0.2em] text-slate"
+              className="btn-animate btn-secondary mt-4 inline-flex rounded-full px-4 py-2 text-[0.65rem] uppercase tracking-[0.2em]"
             >
               Review security posture
             </Link>
           </div>
-          <div className="rounded-2xl border border-line/80 bg-soft p-6">
+          <div className="surface-card rounded-2xl border border-line/80 bg-soft p-6">
             <h2 className="text-lg font-semibold text-ash">
               Preferred contact
             </h2>
@@ -96,7 +97,7 @@ export default async function ContactPage({
               For sensitive topics, begin with a high-level summary. We will
               guide next steps and secure channels as needed.
             </p>
-            <p className="mt-4 text-sm text-slate">contact@lucien.ai</p>
+            <p className="mt-4 text-sm text-slate">{brand.email}</p>
           </div>
         </MotionIn>
         <MotionIn className="mt-10">

@@ -3,6 +3,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { buildPageMetadata, breadcrumbSchema, webPageSchema } from "@/lib/seo";
 import { MotionIn } from "@/components/MotionIn";
 import { LegalCta } from "@/components/LegalCta";
+import { brand } from "@/lib/brand";
 
 export const metadata = buildPageMetadata({
   title: "Privacy Policy",
@@ -80,7 +81,7 @@ export default function PrivacyPage() {
             {
               title: "Your rights",
               body:
-                "You may request access, correction, or deletion of personal data by contacting contact@lucien.ai.",
+                `You may request access, correction, or deletion of personal data by contacting ${brand.email}.`,
             },
             {
               title: "Policy changes",
@@ -90,7 +91,7 @@ export default function PrivacyPage() {
           ].map((section) => (
             <div
               key={section.title}
-              className="card-animate rounded-2xl border border-line/80 bg-soft p-6"
+              className="surface-card rounded-2xl border border-line/80 bg-soft p-6"
             >
               <h2 className="text-lg font-semibold text-ash">{section.title}</h2>
               <p className="mt-3 text-sm text-muted">{section.body}</p>

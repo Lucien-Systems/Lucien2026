@@ -3,6 +3,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { buildPageMetadata, breadcrumbSchema, webPageSchema } from "@/lib/seo";
 import { MotionIn } from "@/components/MotionIn";
 import { LegalCta } from "@/components/LegalCta";
+import { brand } from "@/lib/brand";
 
 export const metadata = buildPageMetadata({
   title: "Security Disclosure",
@@ -59,7 +60,7 @@ export default function SecurityDisclosurePage() {
             {
               title: "Report responsibly",
               body:
-                "Submit high-level findings to contact@lucien.ai. Do not include exploit payloads or operational tradecraft.",
+                `Submit high-level findings to ${brand.email}. Do not include exploit payloads or operational tradecraft.`,
             },
             {
               title: "No classified handling claims",
@@ -79,7 +80,7 @@ export default function SecurityDisclosurePage() {
           ].map((section) => (
             <div
               key={section.title}
-              className="card-animate rounded-2xl border border-line/80 bg-soft p-6"
+              className="surface-card rounded-2xl border border-line/80 bg-soft p-6"
             >
               <h2 className="text-lg font-semibold text-ash">{section.title}</h2>
               <p className="mt-3 text-sm text-muted">{section.body}</p>

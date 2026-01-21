@@ -8,16 +8,18 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { brand } from "@/lib/brand";
 import { LoginForm } from "@/components/LoginForm";
 import { Icon } from "@/components/icons/Icon";
+import type { IconName } from "@/components/icons/iconMap";
 
 const navItems = [
   { href: "/marketplace", label: "Marketplace", icon: "marketplace" },
   { href: "/how-we-work", label: "How We Work", icon: "how" },
+  { href: "/procurement", label: "Procurement", icon: "governance" },
   { href: "/security", label: "Security", icon: "security" },
-  { href: "/about", label: "About", icon: "about" },
   { href: "/insights", label: "Insights", icon: "insights" },
+  { href: "/about", label: "About", icon: "about" },
   { href: "/legal", label: "Legal", icon: "legal" },
   { href: "/contact", label: "Contact", icon: "contact" },
-];
+] satisfies { href: string; label: string; icon: IconName }[];
 
 type HeaderProps = {
   devLoginEmails?: string[];
@@ -237,34 +239,36 @@ export function Header({ devLoginEmails = [] }: HeaderProps) {
       } ${hidden && !menuOpen ? "-translate-y-full" : ""}`}
     >
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5">
-        <Link
-          href="/"
-          className="flex items-center gap-3 text-sm font-semibold tracking-[0.4em] text-ash"
-          aria-label={`${brand.name} home`}
-          onClick={handleNavClick}
-        >
-          <Image
-            src="/app/Lucien_Symbol.png"
-            alt=""
-            width={20}
-            height={20}
-            className="h-5 w-5"
-            priority
-          />
-          {brand.wordmark}
-        </Link>
-        <nav aria-label="Primary" className="hidden items-center gap-6 md:flex">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="text-xs uppercase tracking-[0.2em] text-slate transition hover:text-ash"
-              onClick={handleNavClick}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <div className="flex items-center gap-8">
+          <Link
+            href="/"
+            className="flex items-center gap-3 text-sm font-semibold tracking-[0.4em] text-ash"
+            aria-label={`${brand.name} home`}
+            onClick={handleNavClick}
+          >
+            <Image
+              src="/app/Lucien_Symbol.png"
+              alt=""
+              width={20}
+              height={20}
+              className="h-5 w-5"
+              priority
+            />
+            {brand.wordmark}
+          </Link>
+          <nav aria-label="Primary" className="hidden items-center gap-6 md:flex">
+            {navItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="whitespace-nowrap text-xs uppercase tracking-[0.2em] text-slate transition hover:text-ash"
+                onClick={handleNavClick}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
         <div className="hidden items-center gap-3 md:flex">
           <button
             type="button"
@@ -346,7 +350,7 @@ export function Header({ devLoginEmails = [] }: HeaderProps) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="inline-flex items-center gap-3 py-3 text-sm uppercase tracking-[0.2em] text-ash"
+                    className="inline-flex items-center gap-3 py-3 text-sm uppercase tracking-[0.2em] text-ash whitespace-nowrap"
                     onClick={handleNavClick}
                   >
                     <Icon name={item.icon} size={16} className="text-muted" />

@@ -57,11 +57,30 @@ a {
     box-shadow 200ms ease;
 }
 
-.card-animate:hover,
+.surface-card {
+  border-color: rgba(30, 31, 34, 0.7);
+  box-shadow: none;
+}
+
+.card-animate:is(a, button, [role="button"], [role="link"]):hover,
 .card-animate:focus-within {
   transform: translateY(-2px);
   border-color: var(--color-slate);
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+}
+
+.card-animate:is(a, button, [role="button"], [role="link"]):active {
+  transform: translateY(-1px);
+  border-color: var(--color-slate);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2),
+    0 0 0 1px rgba(250, 250, 250, 0.08);
+}
+
+.card-animate:is(a, button, [role="button"], [role="link"]):focus-visible {
+  outline: none;
+  border-color: var(--color-slate);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22),
+    0 0 0 1px rgba(250, 250, 250, 0.12);
 }
 
 .btn-animate {
@@ -155,8 +174,10 @@ a:focus-visible {
   }
 
   .card-animate,
-  .card-animate:hover,
-  .card-animate:focus-within {
+  .card-animate:is(a, button, [role="button"], [role="link"]):hover,
+  .card-animate:is(a, button, [role="button"], [role="link"]):active,
+  .card-animate:focus-within,
+  .card-animate:is(a, button, [role="button"], [role="link"]):focus-visible {
     transition: none;
     transform: none;
     box-shadow: none;

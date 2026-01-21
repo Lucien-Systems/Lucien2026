@@ -92,7 +92,7 @@ export default function TermsPage() {
           ].map((section) => (
             <div
               key={section.title}
-              className="card-animate rounded-2xl border border-line/80 bg-soft p-6"
+              className="surface-card rounded-2xl border border-line/80 bg-soft p-6"
             >
               <h2 className="text-lg font-semibold text-ash">{section.title}</h2>
               <p className="mt-3 text-sm text-muted">{section.body}</p>

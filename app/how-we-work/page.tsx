@@ -56,7 +56,7 @@ export default function HowWeWorkPage() {
         id="how-we-work-webpage"
         data={webPageSchema({ name: "How We Work", path: "/how-we-work" })}
       />
-      <section className="mx-auto w-full max-w-5xl px-6 pb-16 pt-12">
+      <section className="mx-auto w-full max-w-6xl px-6 pb-16 pt-16">
         <MotionIn className="space-y-8">
           <Breadcrumbs
             items={[
@@ -82,8 +82,7 @@ export default function HowWeWorkPage() {
           {steps.map((step, index) => (
             <MotionIn
               key={step.title}
-              hover
-              className="card-animate rounded-2xl border border-line/80 bg-soft p-6 transition hover:border-slate"
+              className="surface-card rounded-2xl border border-line/80 bg-soft p-6"
             >
               <div className="text-xs uppercase tracking-[0.2em] text-slate">
                 Step 0{index + 1}
@@ -110,15 +109,14 @@ export default function HowWeWorkPage() {
           ].map((item) => (
             <MotionIn
               key={item.title}
-              hover
-              className="card-animate rounded-2xl border border-line/80 bg-soft p-6 transition hover:border-slate"
+              className="surface-card rounded-2xl border border-line/80 bg-soft p-6"
             >
               <h2 className="text-lg font-semibold text-ash">{item.title}</h2>
               <p className="mt-3 text-sm text-muted">{item.detail}</p>
             </MotionIn>
           ))}
         </MotionIn>
-        <MotionIn className="card-animate mt-10 rounded-2xl border border-line/80 bg-soft p-6">
+        <MotionIn className="surface-card mt-10 rounded-2xl border border-line/80 bg-soft p-6">
           <h2 className="text-xl font-semibold text-ash">What you receive</h2>
           <ul className="mt-4 space-y-2 text-sm text-muted">
             {[

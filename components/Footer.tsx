@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { brand } from "@/lib/brand";
@@ -9,16 +10,23 @@ import type { IconName } from "@/components/icons/iconMap";
 const footerLinks = [
   { href: "/marketplace", label: "Marketplace" },
   { href: "/how-we-work", label: "How We Work" },
-  { href: "/security", label: "Security" },
-  { href: "/about", label: "About" },
-  { href: "/insights", label: "Insights" },
   { href: "/procurement", label: "Procurement" },
+  { href: "/security", label: "Security" },
+  { href: "/insights", label: "Insights" },
+  { href: "/about", label: "About" },
   { href: "/legal", label: "Legal" },
+  { href: "/contact", label: "Contact" },
 ];
 
 const footerIcons: Record<string, IconName | undefined> = {
+  Marketplace: "marketplace",
+  "How We Work": "how",
+  Procurement: "governance",
   Security: "security",
+  Insights: "insights",
+  About: "about",
   Legal: "legal",
+  Contact: "contact",
 };
 
 export function Footer() {
@@ -33,7 +41,14 @@ export function Footer() {
       <div className="mx-auto w-full max-w-6xl px-6 py-12">
         <div className="flex flex-col justify-between gap-10 md:flex-row md:items-start">
           <div className="space-y-4">
-            <div className="text-xs uppercase tracking-[0.3em] text-slate">
+            <div className="inline-flex items-center gap-3 text-xs uppercase tracking-[0.3em] text-slate">
+              <Image
+                src="/app/Lucien_Symbol.png"
+                alt=""
+                width={20}
+                height={20}
+                className="h-5 w-5"
+              />
               {brand.wordmark}
             </div>
             <p className="max-w-sm text-sm text-muted">
@@ -50,22 +65,17 @@ export function Footer() {
                 className="transition hover:text-ash"
               >
                 <span className="inline-flex items-center gap-2">
-                  {footerIcons[link.label] && (
-                    <Icon
-                      name={footerIcons[link.label] as IconName}
-                      size={16}
-                      strokeWidth={1.25}
-                      className="text-slate"
-                      entrance={false}
-                    />
-                  )}
+                  <Icon
+                    name={footerIcons[link.label] ?? "chevronRight"}
+                    size={16}
+                    strokeWidth={1.25}
+                    className="text-slate"
+                    entrance={false}
+                  />
                   {link.label}
                 </span>
               </Link>
             ))}
-            <Link href="/contact" className="transition hover:text-ash">
-              Contact
-            </Link>
           </div>
         </div>
         <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-line/70 pt-6 text-xs text-muted md:flex-row">

@@ -1,8 +1,8 @@
 export const brand = {
   name: "Lucien",
   wordmark: "LUCIEN",
-  domain: "lucien.ai",
-  email: "contact@lucien.ai",
+  domain: "lucien.technology",
+  email: "company@lucien.technology",
   governingLaw: "Jurisdiction TBD",
   colors: {
     nearBlack: "#0F0F10",

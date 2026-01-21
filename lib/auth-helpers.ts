@@ -6,7 +6,7 @@ export function getDevLoginEmails() {
   const fallback =
     process.env.DEV_LOGIN_EMAIL ||
     process.env.ADMIN_EMAIL ||
-    "admin@lucien.ai";
+    "admin@lucien.technology";
 
   return fallback
     .split(",")

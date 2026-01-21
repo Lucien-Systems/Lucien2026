@@ -9,6 +9,7 @@ import {
 } from "@/lib/seo";
 import { SystemMapClient } from "@/components/SystemMapClient";
 import { IconStatic } from "@/components/icons/IconStatic";
+import type { IconName } from "@/components/icons/iconMap";
 
 export const metadata = buildPageMetadata({
   title: "Systems Thinking for Mission-Critical Technology",
@@ -56,7 +57,7 @@ export default function Home() {
               </Link>
             </div>
           </div>
-          <div className="min-h-[260px]">
+          <div className="surface-card min-h-[260px] rounded-2xl border border-line/80 bg-soft p-4">
             <SystemMapClient />
           </div>
         </MotionIn>
@@ -90,12 +91,11 @@ export default function Home() {
               ].map((item) => (
                 <MotionIn
                   key={item.label}
-                  hover
-                  className="rounded-2xl border border-line/80 bg-soft p-5 text-sm text-slate transition hover:border-slate"
+                  className="surface-card flex min-h-[52px] items-center rounded-2xl border border-line/80 bg-soft p-5 text-sm text-slate"
                 >
                   <div className="flex items-center gap-2">
                     <IconStatic
-                      name={item.icon}
+                      name={item.icon as IconName}
                       size={16}
                       className="text-slate"
                     />
@@ -142,17 +142,75 @@ export default function Home() {
               ].map((item) => (
                 <MotionIn
                   key={item.title}
-                  hover
-                  className="rounded-2xl border border-line/80 bg-soft p-6 transition hover:border-slate"
+                  className="surface-card rounded-2xl border border-line/80 bg-soft p-6"
                 >
                   <div className="flex items-center gap-2 text-slate">
-                    <IconStatic name={item.icon} size={18} />
+                    <IconStatic name={item.icon as IconName} size={18} />
                     <h3 className="text-lg font-semibold text-ash">
                       {item.title}
                     </h3>
                   </div>
                   <p className="mt-3 text-sm text-muted">{item.detail}</p>
                 </MotionIn>
+              ))}
+            </div>
+          </MotionIn>
+        </div>
+      </section>
+
+      <section className="border-t border-line/70 bg-ink">
+        <div className="mx-auto w-full max-w-6xl px-6 py-16">
+          <MotionIn className="space-y-8">
+            <div>
+              <p className="text-xs uppercase tracking-[0.3em] text-slate">
+                Projects & engagements
+              </p>
+              <h2 className="mt-3 text-2xl font-semibold text-ash">
+                Evidence of delivery in complex environments
+              </h2>
+              <p className="mt-3 max-w-2xl text-sm text-muted">
+                A sample of completed and ongoing mission-critical engagements,
+                presented without client identifiers.
+              </p>
+            </div>
+            <div className="grid gap-4 md:grid-cols-3">
+              {[
+                {
+                  title: "Operational control recovery",
+                  context:
+                    "Program drift and missed delivery gates across a multi-site system.",
+                  scope: "Takeover, architecture stabilization, and governance pack.",
+                  status: "Completed",
+                },
+                {
+                  title: "Secure data integration",
+                  context:
+                    "Fragmented data flows with inconsistent access controls.",
+                  scope: "Data architecture, integration plan, and secure delivery model.",
+                  status: "Active",
+                },
+                {
+                  title: "Industrial visibility uplift",
+                  context:
+                    "Limited real-time insight into plant throughput and risk.",
+                  scope: "Instrumentation plan, reporting pipeline, and handoff runbooks.",
+                  status: "Completed",
+                },
+              ].map((item) => (
+                <div
+                  key={item.title}
+                  className="surface-card rounded-2xl border border-line/80 bg-soft p-6"
+                >
+                  <div className="flex items-center justify-between text-xs uppercase tracking-[0.2em] text-slate">
+                    <span>{item.status}</span>
+                    <span>Project</span>
+                  </div>
+                  <h3 className="mt-3 text-lg font-semibold text-ash">
+                    {item.title}
+                  </h3>
+                  <p className="mt-3 text-sm text-muted">{item.context}</p>
+                  <p className="mt-3 text-sm text-muted">{item.scope}</p>
+                </div>
               ))}
             </div>
           </MotionIn>
@@ -200,8 +258,7 @@ export default function Home() {
               ].map((item) => (
                 <MotionIn
                   key={item.title}
-                  hover
-                  className="rounded-2xl border border-line/80 bg-soft p-6 transition hover:border-slate"
+                  className="surface-card rounded-2xl border border-line/80 bg-soft p-6"
                 >
                   <h3 className="text-lg font-semibold text-ash">
                     {item.title}
