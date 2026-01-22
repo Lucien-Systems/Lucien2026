@@ -20,6 +20,10 @@
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "prisma:seed": "node prisma/seed.js",
+    "docs:diagrams": "npm run docs:diagram:cs && npm run docs:diagram:en && npm run docs:diagram:de",
+    "docs:diagram:cs": "mmdc -i docs/19-visual-system-map.md -o docs/19-visual-system-map.cs.svg",
+    "docs:diagram:en": "mmdc -i docs/19-visual-system-map.en.md -o docs/19-visual-system-map.en.svg",
+    "docs:diagram:de": "mmdc -i docs/19-visual-system-map.de.md -o docs/19-visual-system-map.de.svg",
     "postinstall": "prisma generate"
   },
   "prisma": {
@@ -43,6 +47,7 @@
     "zod": "^4.3.5"
   },
   "devDependencies": {
+    "@mermaid-js/mermaid-cli": "^11.12.0",
     "@playwright/test": "^1.57.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
