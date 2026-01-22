@@ -17,18 +17,38 @@ export default async function RequestScopePage({
   searchParams,
 }: {
   searchParams:
-    | { service?: string | string[]; mode?: string | string[] }
-    | Promise<{ service?: string | string[]; mode?: string | string[] }>;
+    | {
+        service?: string | string[];
+        mode?: string | string[];
+        note?: string | string[];
+        timeframe?: string | string[];
+      }
+    | Promise<{
+        service?: string | string[];
+        mode?: string | string[];
+        note?: string | string[];
+        timeframe?: string | string[];
+      }>;
 }) {
   const resolvedSearchParams = await Promise.resolve(searchParams);
   const allowedModes = new Set(["remote", "hybrid", "on-site"]);
+  const allowedTimeframes = new Set(["Immediate", "1-3 months", "Strategic"]);
   const serviceParam = Array.isArray(resolvedSearchParams.service)
     ? resolvedSearchParams.service[0]
     : resolvedSearchParams.service;
   const modeParam = Array.isArray(resolvedSearchParams.mode)
     ? resolvedSearchParams.mode[0]
     : resolvedSearchParams.mode;
+  const noteParam = Array.isArray(resolvedSearchParams.note)
+    ? resolvedSearchParams.note[0]
+    : resolvedSearchParams.note;
+  const timeframeParam = Array.isArray(resolvedSearchParams.timeframe)
+    ? resolvedSearchParams.timeframe[0]
+    : resolvedSearchParams.timeframe;
   const modeValue = modeParam && allowedModes.has(modeParam) ? modeParam : "remote";
+  const timeframeValue =
+    timeframeParam && allowedTimeframes.has(timeframeParam) ? timeframeParam : "";
+  const noteValue = typeof noteParam === "string" ? noteParam.slice(0, 140) : "";
 
   return (
     <>
@@ -128,6 +148,8 @@ export default async function RequestScopePage({
           <InquiryForm
             initialService={serviceParam ?? ""}
             initialMode={modeValue}
+            initialNote={noteValue}
+            initialTimeframe={timeframeValue}
             redirectTo="/request-scope/confirm"
           />
         </MotionIn>

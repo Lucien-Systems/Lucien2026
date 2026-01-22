@@ -13,12 +13,16 @@ const timeframeOptions = [
 type InquiryFormProps = {
   initialService?: string;
   initialMode?: string;
+  initialNote?: string;
+  initialTimeframe?: string;
   redirectTo?: string;
 };
 
 export function InquiryForm({
   initialService = "",
   initialMode = "remote",
+  initialNote = "",
+  initialTimeframe = "",
   redirectTo = "/request-scope/confirm",
 }: InquiryFormProps) {
   const router = useRouter();
@@ -28,6 +32,8 @@ export function InquiryForm({
   const [service, setService] = useState(initialService);
   const [mode] = useState(initialMode);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
+  const [note, setNote] = useState(initialNote);
+  const [timeframe, setTimeframe] = useState(initialTimeframe);
 
   const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -65,6 +71,8 @@ export function InquiryForm({
         }
         event.currentTarget.reset();
         setService("");
+        setNote("");
+        setTimeframe("");
       } else if (response.status === 400 && data?.errors) {
         setStatus("error");
         setErrors(data.errors);
@@ -135,6 +143,8 @@ export function InquiryForm({
           <select
             name="timeframe"
             required
+            value={timeframe}
+            onChange={(event) => setTimeframe(event.target.value)}
             aria-invalid={Boolean(errors.timeframe?.length)}
             className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
           >
@@ -168,6 +178,8 @@ export function InquiryForm({
         <input
           name="note"
           maxLength={140}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
           aria-invalid={Boolean(errors.note?.length)}
           className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-ash"
           placeholder="Key constraint or urgency, if any."

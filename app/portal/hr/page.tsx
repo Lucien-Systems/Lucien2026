@@ -1,9 +1,17 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { Prisma, type DeliveryTaskStatus, type EngagementTermStatus } from "@prisma/client";
+import {
+  Prisma,
+  type DeliveryTaskStatus,
+  type EngagementTermStatus,
+  type TalentContactStatus,
+  type TalentStatus,
+} from "@prisma/client";
 import { formatDateShort } from "@/lib/format";
 import { createNotifications } from "@/lib/notifications";
 import { logAuditEvent } from "@/lib/audit";
+import { t } from "@/lib/i18n";
+import { domainOptions, roleGroups } from "@/lib/talent/taxonomy";
 import {
   getOrgScope,
   requireLucienStaff,
@@ -15,6 +23,20 @@ const migrationSteps = [
   "npm run db:migrate",
   "npm run db:seed",
   "npm run db:import (optional: import dev.db)",
+];
+
+const talentStatusOptions: TalentStatus[] = [
+  "NEW",
+  "REVIEWED",
+  "APPROVED",
+  "ARCHIVED",
+];
+
+const talentContactStatusOptions: TalentContactStatus[] = [
+  "NOT_CONTACTED",
+  "CONTACTED",
+  "RESPONDED",
+  "ONBOARDED",
 ];
 
 const isMissingTableError = (error: unknown) => {
@@ -44,6 +66,15 @@ type EngagementTermList = Prisma.EngagementTermGetPayload<{
   include: { engagement: true };
 }>[];
 type UserList = Awaited<ReturnType<typeof prisma.user.findMany>>;
+type TalentProfileList = Prisma.TalentProfileGetPayload<{
+  include: { _count: { select: { signals: true } } };
+}>[];
+type TalentProfileDetail = Prisma.TalentProfileGetPayload<{
+  include: {
+    signals: true;
+    assignments: { include: { engagement: true } };
+  };
+}>;
 
 async function createAssignment(formData: FormData) {
   "use server";
@@ -298,11 +329,114 @@ async function createTerm(formData: FormData) {
   revalidatePath("/portal/hr");
 }
 
-export default async function HrPage() {
+async function updateTalentProfile(formData: FormData) {
+  "use server";
+  const session = await requirePortalSession();
+  const user = await prisma.user.findUnique({ where: { id: session.user.id } });
+
+  if (user?.role !== "lucien_admin") {
+    return;
+  }
+
+  const profileId = String(formData.get("profileId") || "");
+  const statusRaw = String(formData.get("status") || "");
+  const contactStatusRaw = String(formData.get("contactStatus") || "");
+  const notesRaw = String(formData.get("notes") || "");
+
+  if (!profileId) return;
+
+  const status = talentStatusOptions.includes(statusRaw as TalentStatus)
+    ? (statusRaw as TalentStatus)
+    : null;
+  const contactStatus = talentContactStatusOptions.includes(
+    contactStatusRaw as TalentContactStatus,
+  )
+    ? (contactStatusRaw as TalentContactStatus)
+    : null;
+  const notes = notesRaw.trim() ? notesRaw.trim() : null;
+
+  const data: Prisma.TalentProfileUpdateInput = { notes };
+
+  if (status) data.status = status;
+  if (contactStatus) {
+    data.contactStatus = contactStatus;
+    data.lastContactedAt =
+      contactStatus === "NOT_CONTACTED" ? null : new Date();
+  }
+
+  await prisma.talentProfile.update({
+    where: { id: profileId },
+    data,
+  });
+
+  if (user.orgId) {
+    await logAuditEvent({
+      orgId: user.orgId,
+      userId: user.id,
+      action: "talent_profile_updated",
+      resourceType: "TalentProfile",
+      resourceId: profileId,
+      meta: {
+        status,
+        contactStatus,
+      },
+    });
+  }
+
+  revalidatePath("/portal/hr");
+}
+
+type HrPageProps = {
+  searchParams?: Record<string, string | string[] | undefined>;
+};
+
+export default async function HrPage({ searchParams }: HrPageProps) {
   const session = await requirePortalSession();
   const scope = getOrgScope(session.user.role, session.user.orgId);
   const isLucienStaff =
     session.user.role === "lucien_admin" || session.user.role === "lucien_operator";
+  const isLucienAdmin = session.user.role === "lucien_admin";
+
+  const getSearchParam = (value: string | string[] | undefined) =>
+    typeof value === "string" ? value : Array.isArray(value) ? value[0] : undefined;
+
+  const talentStatusParam = getSearchParam(searchParams?.talentStatus);
+  const talentDomainParam = getSearchParam(searchParams?.talentDomain);
+  const talentStatusFilterRaw = talentStatusOptions.includes(
+    talentStatusParam as TalentStatus,
+  )
+    ? (talentStatusParam as TalentStatus)
+    : "all";
+  const talentDomainFilterRaw = domainOptions.some(
+    (option) => option.id === talentDomainParam,
+  )
+    ? (talentDomainParam as string)
+    : "all";
+  const talentId = getSearchParam(searchParams?.talent);
+  const talentStatusLabelMap: Record<TalentStatus, string> = {
+    NEW: t("portal.hr.talent.status.new"),
+    REVIEWED: t("portal.hr.talent.status.reviewed"),
+    APPROVED: t("portal.hr.talent.status.approved"),
+    ARCHIVED: t("portal.hr.talent.status.archived"),
+  };
+  const talentContactStatusLabelMap: Record<TalentContactStatus, string> = {
+    NOT_CONTACTED: t("portal.hr.talent.contactStatus.not_contacted"),
+    CONTACTED: t("portal.hr.talent.contactStatus.contacted"),
+    RESPONDED: t("portal.hr.talent.contactStatus.responded"),
+    ONBOARDED: t("portal.hr.talent.contactStatus.onboarded"),
+  };
+  const roleLabelMap = new Map(
+    roleGroups.flatMap((group) =>
+      group.roles.map((role) => [role.id, t(role.labelKey)]),
+    ),
+  );
+  const domainLabelMap = new Map(
+    domainOptions.map((option) => [option.id, t(option.labelKey)]),
+  );
+  const formatTalentList = (items: string[], map: Map<string, string>) =>
+    items.length
+      ? items.map((item) => map.get(item) ?? item).join(", ")
+      : t("partners.summary.none");
 
   let engagements: EngagementList = [];
   let members: EngagementMemberList = [];
@@ -310,6 +444,9 @@ export default async function HrPage() {
   let tasks: DeliveryTaskList = [];
   let terms: EngagementTermList = [];
   let users: UserList = [];
+  let talentProfiles: TalentProfileList = [];
+  let talentDetail: TalentProfileDetail | null = null;
+  let talentMissing = false;
 
   try {
     const memberScope = isLucienStaff ? scope : { ...scope, clientVisible: true };
@@ -399,6 +536,49 @@ export default async function HrPage() {
       );
     }
     throw error;
+  }
+
+  if (isLucienAdmin) {
+    const statusFilter = talentStatusOptions.includes(
+      talentStatusFilterRaw as TalentStatus,
+    )
+      ? (talentStatusFilterRaw as TalentStatus)
+      : null;
+    const domainFilter = domainOptions.some(
+      (option) => option.id === talentDomainFilterRaw,
+    )
+      ? talentDomainFilterRaw
+      : null;
+
+    try {
+      talentProfiles = await prisma.talentProfile.findMany({
+        where: {
+          ...(statusFilter ? { status: statusFilter } : {}),
+          ...(domainFilter ? { domains: { has: domainFilter } } : {}),
+        },
+        include: { _count: { select: { signals: true } } },
+        orderBy: { updatedAt: "desc" },
+      });
+
+      if (talentId) {
+        talentDetail = await prisma.talentProfile.findUnique({
+          where: { id: talentId },
+          include: {
+            signals: { orderBy: { createdAt: "desc" } },
+            assignments: {
+              include: { engagement: true },
+              orderBy: { updatedAt: "desc" },
+            },
+          },
+        });
+      }
+    } catch (error) {
+      if (isMissingTableError(error)) {
+        talentMissing = true;
+      } else {
+        throw error;
+      }
+    }
   }
 
   const membersByEngagement = members.reduce<Record<string, typeof members>>(
@@ -958,6 +1138,293 @@ export default async function HrPage() {
             );
           })}
         </div>
+      )}
+
+      {isLucienAdmin && (
+        <section className="space-y-6 border-t border-line/70 pt-10">
+          <div className="space-y-2">
+            <p className="text-xs uppercase tracking-[0.3em] text-slate">
+              {t("portal.hr.talent.title")}
+            </p>
+            <p className="text-sm text-muted">{t("portal.hr.talent.subtitle")}</p>
+          </div>
+
+          {talentMissing ? (
+            <div className="surface-card space-y-3 rounded-2xl border border-line/80 bg-soft p-6">
+              <div className="text-xs uppercase tracking-[0.2em] text-slate">
+                {t("portal.hr.talent.missing.title")}
+              </div>
+              <p className="text-sm text-muted">
+                {t("portal.hr.talent.missing.body")}
+              </p>
+              <pre className="whitespace-pre-wrap rounded-xl border border-line/80 bg-ink px-4 py-3 text-xs text-ash">
+                {migrationSteps.join("\n")}
+              </pre>
+              <Link
+                href="/portal"
+                className="btn-animate btn-secondary inline-flex rounded-full px-4 py-2 text-[0.65rem] uppercase tracking-[0.2em]"
+              >
+                {t("portal.hr.talent.missing.cta")}
+              </Link>
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-[1.2fr_0.8fr]">
+              <div className="space-y-4">
+                <form
+                  method="get"
+                  className="surface-card grid gap-3 rounded-2xl border border-line/80 bg-soft p-5 text-sm text-slate md:grid-cols-[1fr_1fr_auto] md:items-end"
+                >
+                  <label className="space-y-2">
+                    {t("portal.hr.talent.filters.status")}
+                    <select
+                      name="talentStatus"
+                      defaultValue={talentStatusFilterRaw}
+                      className="w-full rounded-xl border border-line bg-ink px-3 py-2 text-ash"
+                    >
+                      <option value="all">{t("portal.hr.talent.filters.all")}</option>
+                      {talentStatusOptions.map((status) => (
+                        <option key={status} value={status}>
+                          {talentStatusLabelMap[status]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="space-y-2">
+                    {t("portal.hr.talent.filters.domain")}
+                    <select
+                      name="talentDomain"
+                      defaultValue={talentDomainFilterRaw}
+                      className="w-full rounded-xl border border-line bg-ink px-3 py-2 text-ash"
+                    >
+                      <option value="all">{t("portal.hr.talent.filters.all")}</option>
+                      {domainOptions.map((option) => (
+                        <option key={option.id} value={option.id}>
+                          {t(option.labelKey)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="submit"
+                    className="btn-animate btn-secondary rounded-full px-4 py-2 text-[0.65rem] uppercase tracking-[0.2em]"
+                  >
+                    {t("portal.hr.talent.filters.apply")}
+                  </button>
+                </form>
+
+                {talentProfiles.length === 0 ? (
+                  <div className="surface-card rounded-2xl border border-line/80 bg-soft p-6 text-sm text-muted">
+                    {t("portal.hr.talent.empty")}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {talentProfiles.map((profile) => {
+                      const baseParams = new URLSearchParams();
+                      if (talentStatusFilterRaw !== "all") {
+                        baseParams.set("talentStatus", talentStatusFilterRaw);
+                      }
+                      if (talentDomainFilterRaw !== "all") {
+                        baseParams.set("talentDomain", talentDomainFilterRaw);
+                      }
+                      baseParams.set("talent", profile.id);
+
+                      return (
+                        <Link
+                          key={profile.id}
+                          href={`?${baseParams.toString()}`}
+                          className="card-animate block rounded-2xl border border-line/80 bg-soft p-4"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                              <div className="text-sm font-semibold text-ash">
+                                {profile.fullName}
+                              </div>
+                              <div className="text-xs text-slate">{profile.email}</div>
+                              <div className="mt-1 text-xs text-muted">
+                                {roleLabelMap.get(profile.primaryRole) ?? profile.primaryRole}
+                              </div>
+                            </div>
+                            <div className="text-xs uppercase tracking-[0.2em] text-slate">
+                              {talentStatusLabelMap[profile.status]}
+                            </div>
+                          </div>
+                          <div className="mt-3 flex flex-wrap gap-3 text-xs text-slate">
+                            <span>
+                              {t("portal.hr.talent.list.signals")}:{" "}
+                              {profile._count.signals}
+                            </span>
+                            <span>
+                              {t("portal.hr.talent.list.last")}:{" "}
+                              {formatDateShort(profile.updatedAt)}
+                            </span>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-4">
+                {talentDetail ? (
+                  <>
+                    <div className="surface-card rounded-2xl border border-line/80 bg-soft p-5 text-sm text-muted">
+                      <h3 className="text-xs uppercase tracking-[0.2em] text-slate">
+                        {t("portal.hr.talent.detail.title")}
+                      </h3>
+                      <dl className="mt-3 grid gap-3 md:grid-cols-2">
+                        <div>
+                          <dt className="text-xs uppercase tracking-[0.2em] text-slate">
+                            {t("partners.summary.fullName")}
+                          </dt>
+                          <dd className="text-ash">{talentDetail.fullName}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs uppercase tracking-[0.2em] text-slate">
+                            {t("partners.summary.email")}
+                          </dt>
+                          <dd className="text-ash">{talentDetail.email}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs uppercase tracking-[0.2em] text-slate">
+                            {t("partners.summary.primaryRole")}
+                          </dt>
+                          <dd className="text-ash">
+                            {roleLabelMap.get(talentDetail.primaryRole) ??
+                              talentDetail.primaryRole}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs uppercase tracking-[0.2em] text-slate">
+                            {t("partners.summary.secondaryRoles")}
+                          </dt>
+                          <dd className="text-ash">
+                            {formatTalentList(talentDetail.secondaryRoles, roleLabelMap)}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs uppercase tracking-[0.2em] text-slate">
+                            {t("partners.summary.domains")}
+                          </dt>
+                          <dd className="text-ash">
+                            {formatTalentList(talentDetail.domains, domainLabelMap)}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs uppercase tracking-[0.2em] text-slate">
+                            {t("partners.summary.availability")}
+                          </dt>
+                          <dd className="text-ash">{talentDetail.availabilityWindow}</dd>
+                        </div>
+                      </dl>
+                    </div>
+
+                    <form
+                      action={updateTalentProfile}
+                      className="surface-card space-y-3 rounded-2xl border border-line/80 bg-soft p-5 text-sm text-slate"
+                    >
+                      <input type="hidden" name="profileId" value={talentDetail.id} />
+                      <label className="space-y-2">
+                        {t("portal.hr.talent.detail.status")}
+                        <select
+                          name="status"
+                          defaultValue={talentDetail.status}
+                          className="w-full rounded-xl border border-line bg-ink px-3 py-2 text-ash"
+                        >
+                          {talentStatusOptions.map((status) => (
+                            <option key={status} value={status}>
+                              {talentStatusLabelMap[status]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="space-y-2">
+                        {t("portal.hr.talent.detail.contactStatus")}
+                        <select
+                          name="contactStatus"
+                          defaultValue={talentDetail.contactStatus}
+                          className="w-full rounded-xl border border-line bg-ink px-3 py-2 text-ash"
+                        >
+                          {talentContactStatusOptions.map((status) => (
+                            <option key={status} value={status}>
+                              {talentContactStatusLabelMap[status]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="space-y-2">
+                        {t("portal.hr.talent.detail.notes")}
+                        <textarea
+                          name="notes"
+                          rows={4}
+                          defaultValue={talentDetail.notes ?? ""}
+                          className="w-full rounded-xl border border-line bg-ink px-3 py-2 text-ash"
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        className="btn-animate btn-secondary rounded-full px-4 py-2 text-[0.65rem] uppercase tracking-[0.2em]"
+                      >
+                        {t("portal.hr.talent.detail.update")}
+                      </button>
+                    </form>
+
+                    <div className="surface-card space-y-3 rounded-2xl border border-line/80 bg-soft p-5 text-sm text-muted">
+                      <h3 className="text-xs uppercase tracking-[0.2em] text-slate">
+                        {t("portal.hr.talent.detail.signals")}
+                      </h3>
+                      {talentDetail.signals.length === 0 ? (
+                        <p>{t("portal.hr.talent.detail.noSignals")}</p>
+                      ) : (
+                        <div className="space-y-3">
+                          {talentDetail.signals.map((signal) => (
+                            <div
+                              key={signal.id}
+                              className="rounded-xl border border-line/80 bg-ink px-4 py-3"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate">
+                                <span>{formatDateShort(signal.createdAt)}</span>
+                                <span>{signal.source}</span>
+                              </div>
+                              <pre className="mt-2 whitespace-pre-wrap text-[0.65rem] text-ash">
+                                {JSON.stringify(signal.payloadJson, null, 2)}
+                              </pre>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="surface-card space-y-3 rounded-2xl border border-line/80 bg-soft p-5 text-sm text-muted">
+                      <h3 className="text-xs uppercase tracking-[0.2em] text-slate">
+                        {t("portal.hr.talent.detail.assignments")}
+                      </h3>
+                      {talentDetail.assignments.length === 0 ? (
+                        <p>{t("portal.hr.talent.detail.noAssignments")}</p>
+                      ) : (
+                        <ul className="space-y-2">
+                          {talentDetail.assignments.map((assignment) => (
+                            <li key={assignment.id}>
+                              <span className="text-ash">{assignment.roleLabel}</span>
+                              {assignment.engagement?.title
+                                ? ` · ${assignment.engagement.title}`
+                                : ""}
+                              {` · ${assignment.allocationPct}%`}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <div className="surface-card rounded-2xl border border-line/80 bg-soft p-6 text-sm text-muted">
+                    {t("portal.hr.talent.detail.empty")}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
       )}
     </div>
   );

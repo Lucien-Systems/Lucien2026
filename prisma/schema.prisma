@@ -75,6 +75,25 @@ enum EngagementTermStatus {
   superseded
 }
 
+enum TalentStatus {
+  NEW
+  REVIEWED
+  APPROVED
+  ARCHIVED
+}
+
+enum TalentSource {
+  PARTNERS_FORM
+  PORTAL
+}
+
+enum TalentContactStatus {
+  NOT_CONTACTED
+  CONTACTED
+  RESPONDED
+  ONBOARDED
+}
+
 enum ScopeStatus {
   draft
   sent
@@ -179,6 +198,7 @@ model User {
   timeEntries TimeEntry[]
   ownedDeliveryTasks DeliveryTask[] @relation("DeliveryTaskOwner")
   approvedTimeEntries TimeEntry[] @relation("TimeEntryApprover")
+  createdTalentProfiles TalentProfile[]
 
   @@index([orgId])
 }
@@ -313,6 +333,7 @@ model Engagement {
   timeEntries TimeEntry[]
   deliveryTasks DeliveryTask[]
   engagementTerms EngagementTerm[]
+  talentAssignments TalentAssignment[]
   scopeProposals ScopeProposal[]
   changeRequests ChangeRequest[]
   invoices Invoice[]
@@ -650,4 +671,65 @@ model Payment {
   createdAt            DateTime @default(now())
 
   order Order @relation(fields: [orderId], references: [id])
+}
+
+model TalentProfile {
+  id                String              @id @default(cuid())
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  fullName          String
+  email             String              @unique
+  locationTimezone  String?
+  linkedInUrl       String?
+  primaryRole       String
+  secondaryRoles    String[]            @default([])
+  domains           String[]            @default([])
+  seniority         String
+  availabilityWindow String
+  engagementModes   String[]            @default([])
+  rateBand          String?
+  languages         String[]            @default([])
+  status            TalentStatus        @default(NEW)
+  notes             String?
+  createdByUserId   String?
+  contactStatus     TalentContactStatus @default(NOT_CONTACTED)
+  lastContactedAt   DateTime?
+
+  createdByUser User?            @relation(fields: [createdByUserId], references: [id])
+  signals      TalentSignal[]
+  assignments  TalentAssignment[]
+
+  @@index([status])
+}
+
+model TalentSignal {
+  id         String       @id @default(cuid())
+  profileId  String
+  payloadJson Json
+  source     TalentSource
+  version    Int          @default(1)
+  createdAt  DateTime     @default(now())
+
+  profile TalentProfile @relation(fields: [profileId], references: [id])
+
+  @@index([profileId, createdAt])
+}
+
+model TalentAssignment {
+  id               String     @id @default(cuid())
+  profileId        String
+  engagementId     String?
+  roleLabel        String
+  allocationPct    Int
+  startDate        DateTime?
+  endDate          DateTime?
+  sharedWithClient Boolean    @default(false)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  profile    TalentProfile @relation(fields: [profileId], references: [id])
+  engagement Engagement?   @relation(fields: [engagementId], references: [id])
+
+  @@index([profileId])
+  @@index([engagementId])
 }

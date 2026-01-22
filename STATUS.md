@@ -196,3 +196,33 @@
 - eslint.config.mjs
 - postcss.config.mjs
 - tsconfig.json
+
+## Current state summary
+- Documentation regenerated under `docs/` with architecture, routes, data model, API contracts, ops guide, and troubleshooting references.
+- Postgres-only Prisma schema in `prisma/schema.prisma` with migrations present under `prisma/migrations`.
+- Marketplace intake, partner signal intake, and portal operations are implemented as per `app/` and `app/api/`.
+- Latest checks: `npm run build` succeeded; `npm run lint` failed (see below).
+
+## Verified working features
+- `npm run build` completes and emits all routes (see build output in this run).
+- No runtime verification performed in this run beyond build.
+
+## Known risks / tech debt
+- Lint failure: `components/icons/Icon.tsx` triggers `react-hooks/set-state-in-effect` (lint blocks CI).
+- i18n is partial: only `en` dictionary populated; many UI strings are not using `t()`.
+- Production storage provider is missing; `lib/storage.ts` throws in production mode.
+- In-memory rate limiting does not persist across instances (`lib/rateLimit.ts`).
+
+## Immediate next steps (1–3)
+1. Fix lint error in `components/icons/Icon.tsx` to restore `npm run lint` pass.
+2. Decide on production storage provider and update `lib/storage.ts`.
+3. Extend i18n coverage for non-English locales and migrate hard-coded strings.
+
+## Longer-term roadmap hints
+- Automate talent contact pipeline using `lib/talent/notify.ts` (currently stubbed).
+- Expand portal automation (notifications email delivery, assignment workflows).
+- Decide whether marketplace should be DB-driven or remain static (`content/services.ts`).
+
+## Latest verification
+- `npm run lint`: FAILED (react-hooks/set-state-in-effect in `components/icons/Icon.tsx`).
+- `npm run build`: PASSED (warning: middleware file convention deprecated; see build output).

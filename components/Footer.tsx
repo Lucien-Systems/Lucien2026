@@ -3,34 +3,49 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { brand } from "@/lib/brand";
+import { t } from "@/lib/i18n";
 import { Icon } from "@/components/icons/Icon";
 import type { IconName } from "@/components/icons/iconMap";
 
-const footerLinks = [
-  { href: "/marketplace", label: "Marketplace" },
-  { href: "/how-we-work", label: "How We Work" },
-  { href: "/procurement", label: "Procurement" },
-  { href: "/security", label: "Security" },
-  { href: "/insights", label: "Insights" },
-  { href: "/about", label: "About" },
-  { href: "/legal", label: "Legal" },
-  { href: "/contact", label: "Contact" },
-];
-
-const footerIcons: Record<string, IconName | undefined> = {
-  Marketplace: "marketplace",
-  "How We Work": "how",
-  Procurement: "governance",
-  Security: "security",
-  Insights: "insights",
-  About: "about",
-  Legal: "legal",
-  Contact: "contact",
-};
+const footerGroups = [
+  {
+    id: "explore",
+    titleKey: "footer.group.explore",
+    links: [
+      { href: "/marketplace", labelKey: "footer.link.marketplace", icon: "marketplace" },
+      { href: "/how-we-work", labelKey: "footer.link.how", icon: "how" },
+      { href: "/procurement", labelKey: "footer.link.procurement", icon: "governance" },
+      { href: "/security", labelKey: "footer.link.security", icon: "security" },
+      { href: "/insights", labelKey: "footer.link.insights", icon: "insights" },
+      { href: "/about", labelKey: "footer.link.about", icon: "about" },
+      { href: "/legal", labelKey: "footer.link.legal", icon: "legal" },
+      { href: "/contact", labelKey: "footer.link.contact", icon: "contact" },
+    ],
+  },
+  {
+    id: "partners",
+    titleKey: "footer.partners.title",
+    links: [
+      { href: "/partners", labelKey: "footer.partners.join", icon: "users" },
+      { href: "/partners#how", labelKey: "footer.partners.how", icon: "process" },
+      { href: "/partners#roles", labelKey: "footer.partners.roles", icon: "fit" },
+      { href: "/partners#companies", labelKey: "footer.partners.companies", icon: "orgs" },
+    ],
+  },
+] satisfies {
+  id: string;
+  titleKey: string;
+  links: { href: string; labelKey: string; icon: IconName }[];
+}[];
 
 export function Footer() {
   const pathname = usePathname();
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+    explore: true,
+    partners: false,
+  });
 
   if (pathname?.startsWith("/portal") || pathname === "/login") {
     return null;
@@ -52,43 +67,83 @@ export function Footer() {
               {brand.wordmark}
             </div>
             <p className="max-w-sm text-sm text-muted">
-              Systems thinking for mission-critical technology. Structured,
-              measured, and aligned with enterprise realities.
+              {t("footer.brand.tagline")}
             </p>
             <p className="text-sm text-slate">{brand.email}</p>
           </div>
-          <div className="grid grid-cols-2 gap-4 text-sm text-slate">
-            {footerLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="transition hover:text-ash"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Icon
-                    name={footerIcons[link.label] ?? "chevronRight"}
-                    size={16}
-                    strokeWidth={1.25}
-                    className="text-slate"
-                    entrance={false}
-                  />
-                  {link.label}
-                </span>
-              </Link>
-            ))}
+          <div className="grid gap-6 text-sm text-slate md:grid-cols-2">
+            {footerGroups.map((group) => {
+              const isOpen = Boolean(openGroups[group.id]);
+              const panelId = `footer-group-${group.id}`;
+              return (
+                <div key={group.id} className="space-y-3">
+                  <div className="md:hidden">
+                    <button
+                      type="button"
+                      className="flex w-full items-center justify-between text-xs uppercase tracking-[0.2em] text-slate"
+                      aria-expanded={isOpen}
+                      aria-controls={panelId}
+                      onClick={() =>
+                        setOpenGroups((current) => ({
+                          ...current,
+                          [group.id]: !isOpen,
+                        }))
+                      }
+                    >
+                      <span>{t(group.titleKey)}</span>
+                      <Icon
+                        name="chevronDown"
+                        size={16}
+                        strokeWidth={1.4}
+                        className={`text-slate transition ${isOpen ? "rotate-180" : ""}`}
+                        entrance={false}
+                      />
+                    </button>
+                  </div>
+                  <div className="hidden text-xs uppercase tracking-[0.2em] text-slate md:block">
+                    {t(group.titleKey)}
+                  </div>
+                  <div id={panelId} className={`${isOpen ? "block" : "hidden"} md:block`}>
+                    <ul className="space-y-2">
+                      {group.links.map((link) => (
+                        <li key={link.href}>
+                          <Link
+                            href={link.href}
+                            className="transition hover:text-ash"
+                          >
+                            <span className="inline-flex items-center gap-2">
+                              <Icon
+                                name={link.icon}
+                                size={16}
+                                strokeWidth={1.25}
+                                className="text-slate"
+                                entrance={false}
+                              />
+                              {t(link.labelKey)}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
         <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-line/70 pt-6 text-xs text-muted md:flex-row">
           <div className="space-y-2">
             <span>
-              Copyright {new Date().getFullYear()} {brand.name}. All rights
-              reserved.
+              {t("footer.legal.copyright", {
+                year: new Date().getFullYear(),
+                name: brand.name,
+              })}
             </span>
             <span className="block">
-              Engagements are subject to lawful use and risk-managed delivery.
+              {t("footer.legal.engagements")}
             </span>
           </div>
-          <span>Domain: {brand.domain}</span>
+          <span>{t("footer.legal.domain", { domain: brand.domain })}</span>
         </div>
       </div>
     </footer>
